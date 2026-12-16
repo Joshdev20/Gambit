@@ -1,14 +1,25 @@
 .practice-dock {
-  flex: none;
-  margin: 10px 10px 0;
-  padding: 13px;
-  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 300px);
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
   border-radius: 14px;
   background: linear-gradient(135deg, var(--accent-soft), var(--surface) 72%);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+  order: 3;
 }
 
 .practice-dock.is-hidden {
   display: none;
+}
+
+.practice-main {
+  min-width: 0;
 }
 
 .practice-dock-head {
@@ -21,11 +32,10 @@
 .practice-kicker {
   overflow: hidden;
   color: var(--accent);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -37,7 +47,7 @@
 }
 
 .practice-title {
-  margin: 5px 0 0;
+  margin: 4px 0 0;
   font-family: var(--font-display);
   font-size: 23px;
   font-weight: 400;
@@ -45,16 +55,56 @@
 }
 
 .practice-body {
-  margin: 5px 0 9px;
+  max-width: 62ch;
+  margin: 4px 0 0;
   color: var(--text-2);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.45;
+}
+
+.practice-why {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  width: min(360px, 100%);
+  padding: 11px 13px;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border));
+  border-radius: 11px;
+  background: var(--surface-2);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.38);
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.practice-why::after {
+  content: '';
+  position: absolute;
+  right: 24px;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  border-right: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border));
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border));
+  background: var(--surface-2);
+  transform: rotate(45deg);
+}
+
+.practice-why p {
+  margin: 0;
+}
+
+.practice-side {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
 }
 
 .practice-goals {
   display: flex;
   gap: 4px;
-  margin-bottom: 9px;
 }
 
 .practice-goal {
@@ -108,23 +158,27 @@
 
 .practice-actions {
   display: flex;
+  align-items: center;
   gap: 6px;
 }
 
 .practice-show,
-.practice-detail {
+.practice-tool {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 32px;
+  height: 36px;
   border-radius: 8px;
   font-size: 11px;
   font-weight: 650;
+  white-space: nowrap;
 }
 
 .practice-show {
   flex: 1;
+  min-width: 0;
+  padding: 0 10px;
   background: var(--accent);
   color: var(--bg);
 }
@@ -143,76 +197,371 @@
   height: 13px;
 }
 
-.practice-detail {
-  padding: 0 10px;
+.practice-tool {
+  padding: 0 9px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-2);
+  font-weight: 560;
 }
 
-.practice-detail:hover {
+.practice-tool:hover:not(:disabled) {
   border-color: var(--border-strong);
   color: var(--text);
 }
 
-@media (max-width: 900px) {
-  .practice-dock {
-    order: -2;
-    width: 100%;
-    max-width: 680px;
-    margin: 0 auto;
+.practice-tool:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.practice-tool .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.practice-tool[aria-expanded='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* Practice is the game: the board owns the viewport and the coach sits under it. */
+body .app[data-mode='practice'][data-view='game'] {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  min-height: 100dvh;
+  padding: 0 2px 4px;
+  overflow: hidden;
+}
+
+body .app[data-mode='practice'][data-view='game'] .app-header {
+  height: 42px;
+}
+
+body .app[data-mode='practice'][data-view='game'] .brand-pill,
+body .app[data-mode='practice'][data-view='game'] .engine-pill,
+body .app[data-mode='practice'][data-view='game'] .profile-chip {
+  display: none;
+}
+
+body .app[data-mode='practice'][data-view='game'] .header-lobby,
+body .app[data-mode='practice'][data-view='game'] .header-new {
+  width: 36px;
+  padding: 0;
+}
+
+body .app[data-mode='practice'][data-view='game'] .header-lobby span,
+body .app[data-mode='practice'][data-view='game'] .header-new span {
+  display: none;
+}
+
+body .app[data-mode='practice'][data-view='game'] .app-main {
+  min-height: 0;
+}
+
+body .app[data-mode='practice'][data-view='game'] .game-view .workspace {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  gap: 8px;
+  justify-content: center;
+}
+
+body .app[data-mode='practice'][data-view='game'] .board-column {
+  width: 100%;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  flex: 0 0 auto;
+  margin: 0;
+  gap: 8px;
+  justify-content: center;
+}
+
+body .app[data-mode='practice'][data-view='game'] .player-bar,
+body .app[data-mode='practice'][data-view='game'] .eval-rail {
+  display: none;
+}
+
+body .app[data-mode='practice'][data-view='game'] .board-stage {
+  flex: 0 1 auto;
+  width: 100%;
+  min-height: 0;
+  justify-content: center;
+}
+
+body .app[data-mode='practice'][data-view='game'] .board-frame {
+  width: min(calc(100vw - 4px), calc(100dvh - 170px));
+  max-width: 100%;
+  --frame-pad-top: 4px;
+  --frame-pad-right: 4px;
+  --frame-pad-bottom: 10px;
+  --frame-pad-left: 12px;
+}
+
+body .app[data-mode='practice'][data-view='game'] .practice-dock {
+  width: min(calc(100vw - 4px), calc(100dvh - 170px));
+  max-width: 100%;
+  flex: none;
+  margin: 0 auto;
+}
+
+body .app[data-mode='practice'][data-view='game'] .sidebar {
+  display: none;
+}
+
+@media (min-width: 1000px) and (min-aspect-ratio: 4/3) {
+  body .app[data-mode='practice'][data-view='game'] .game-view .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: stretch;
+    gap: 16px;
   }
+
+  body .app[data-mode='practice'][data-view='game'] .board-column {
+    height: 100%;
+  }
+
+  body .app[data-mode='practice'][data-view='game'] .board-stage {
+    flex: 1;
+    min-height: 0;
+  }
+
+  body .app[data-mode='practice'][data-view='game'] .board-frame {
+    width: min(100%, calc(100dvh - 54px));
+  }
+
+  body .app[data-mode='practice'][data-view='game'] .practice-dock {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    align-self: center;
+    width: 100%;
+    max-width: 320px;
+    padding: 14px;
+  }
+
+  body .app[data-mode='practice'][data-view='game'] .practice-title {
+    font-size: 25px;
+  }
+
+  body .app[data-mode='practice'][data-view='game'] .practice-actions {
+    flex-wrap: wrap;
+  }
+
+  body .app[data-mode='practice'][data-view='game'] .practice-show {
+    flex: 1 1 100%;
+    height: 40px;
+  }
+
+  body .app[data-mode='practice'][data-view='game'] .practice-tool {
+    flex: 1;
+    height: 34px;
+  }
+
+  body .app[data-mode='practice'][data-view='game'] .practice-tool span {
+    display: inline;
+  }
+}
+
+@media (min-width: 760px) and (max-height: 560px) and (orientation: landscape) {
+  body .app[data-mode='practice'][data-view='game'] .game-view .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  body .app[data-mode='practice'][data-view='game'] .board-column {
+    height: 100%;
+  }
+
+  body .app[data-mode='practice'][data-view='game'] .board-stage {
+    flex: 1;
+    min-height: 0;
+  }
+
+  body .app[data-mode='practice'][data-view='game'] .board-frame {
+    width: min(100%, calc(100dvh - 52px));
+  }
+
+  body .app[data-mode='practice'][data-view='game'] .practice-dock {
+    grid-template-columns: 1fr;
+    gap: 7px;
+    align-self: center;
+    width: 100%;
+    max-width: 300px;
+    padding: 10px;
+  }
+
+  body .app[data-mode='practice'][data-view='game'] .practice-actions {
+    flex-wrap: wrap;
+  }
+
+  body .app[data-mode='practice'][data-view='game'] .practice-show {
+    flex: 1 1 100%;
+    height: 34px;
+  }
+
+  body .app[data-mode='practice'][data-view='game'] .practice-tool {
+    flex: 1;
+    height: 30px;
+  }
+}
+
+.piece-guide {
+  display: grid;
+  gap: 7px;
+  margin: 14px 0;
+}
+
+.piece-guide-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.piece-guide-row strong {
+  display: block;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.piece-guide-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: #151a24;
+}
+
+.piece-guide-icon svg {
+  width: 29px;
+  height: 29px;
+}
+
+.practice-help-goal {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 @media (max-width: 620px) {
   .practice-dock {
-    padding: 10px 11px;
-    border-radius: 12px;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 9px 10px;
   }
 
   .practice-title {
-    font-size: 21px;
+    font-size: 22px;
   }
 
   .practice-body {
-    margin: 4px 0 7px;
-    font-size: 11.5px;
+    font-size: 12.5px;
   }
 
-  .practice-goals {
-    gap: 3px;
-    margin-bottom: 7px;
+  .practice-side {
+    gap: 6px;
   }
 
-  .practice-goal {
-    padding: 3px 4px;
-    font-size: 9px;
-  }
-
-  .practice-goal-dot {
-    width: 12px;
-    height: 12px;
-    font-size: 7px;
-  }
-
-  .practice-show,
-  .practice-detail {
-    height: 30px;
-    font-size: 10.5px;
-  }
-}
-
-@media (max-width: 900px) and (max-height: 700px) {
   .practice-goals {
     display: none;
   }
 
+  .practice-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .practice-show {
+    flex: 1;
+    height: 44px;
+    font-size: 12px;
+  }
+
+  .practice-tool {
+    flex-direction: column;
+    gap: 1px;
+    width: 50px;
+    height: 44px;
+    padding: 0;
+    font-size: 9px;
+    font-weight: 560;
+    line-height: 1;
+  }
+
+  .practice-tool .icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .practice-tool span {
+    display: block;
+  }
+
+  .practice-why {
+    right: 0;
+    left: 0;
+    width: auto;
+  }
+}
+
+@media (max-width: 380px) {
+  body .app[data-mode='practice'][data-view='game'] .brand-word {
+    display: none;
+  }
+}
+
+@media (max-width: 400px) and (max-height: 620px) {
   .practice-dock {
-    padding: 9px 11px;
+    padding: 7px 9px;
+  }
+
+  .practice-dock-head,
+  .practice-goals {
+    display: none;
+  }
+
+  .practice-title {
+    margin: 0;
+    font-size: 19px;
   }
 
   .practice-body {
-    margin: 3px 0 7px;
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 2px 0 6px;
+    font-size: 11.5px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .practice-show {
+    height: 38px;
+  }
+
+  .practice-tool {
+    height: 31px;
   }
 }
 
@@ -248,9 +597,22 @@
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
-@media (max-width: 400px) and (max-height: 620px) {
+@media (max-width: 759px) and (max-height: 560px) and (orientation: landscape) {
+  body .app[data-mode='practice'][data-view='game'] {
+    padding: 0 8px 4px;
+  }
+
+  body .app[data-mode='practice'][data-view='game'] .app-header {
+    height: 38px;
+  }
+
+  body .app[data-mode='practice'][data-view='game'] .board-frame,
+  body .app[data-mode='practice'][data-view='game'] .practice-dock {
+    width: min(calc(100vw - 16px), calc(100dvh - 136px));
+  }
+
   .practice-dock {
-    padding: 6px 9px;
+    padding: 7px 10px;
   }
 
   .practice-dock-head {
@@ -259,76 +621,24 @@
 
   .practice-title {
     margin: 0;
-    font-size: 18px;
+    font-size: 19px;
   }
 
   .practice-body {
-    display: -webkit-box;
-    overflow: hidden;
-    margin: 2px 0 5px;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
+    margin: 2px 0 0;
+    font-size: 11px;
+    line-height: 1.3;
   }
 
-  .practice-show,
-  .practice-detail {
-    height: 26px;
-  }
-}
-
-@media (min-width: 500px) and (max-width: 900px) {
-  body .app[data-view='game'] .board-frame,
-  body .app[data-view='game'] .player-bar {
-    width: min(100%, 680px, max(280px, calc(100dvh - 360px)));
-  }
-}
-
-@media (max-height: 560px) and (orientation: landscape) {
-  body .app[data-view='game'] {
-    height: 100dvh;
-    min-height: 100dvh;
-    overflow: hidden;
-    padding: 6px 10px;
+  .practice-goals {
+    display: none;
   }
 
-  body .app[data-view='game'] .app-header {
-    height: 46px;
+  .practice-show {
+    height: 32px;
   }
 
-  body .app[data-view='game'] .workspace {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
-    gap: 10px;
-    height: 100%;
-    min-height: 0;
-  }
-
-  .app[data-view='game'] .board-column {
-    height: 100%;
-  }
-
-  .app[data-view='game'] .board-stage {
-    flex: 1;
-    min-height: 0;
-  }
-
-  body .app[data-view='game'] .board-frame,
-  body .app[data-view='game'] .player-bar {
-    width: min(100%, calc(100dvh - 120px));
-  }
-
-  body .app[data-view='game'] .sidebar {
-    height: 100%;
-    min-height: 0;
-    max-width: none;
-    margin: 0;
-  }
-
-  .app[data-view='game'] .practice-dock {
-    order: 0;
-    margin: 0 0 8px;
-  }
-
-  .app[data-view='game'] .sidebar-toolbar {
-    order: 0;
+  .practice-tool {
+    height: 30px;
   }
 }

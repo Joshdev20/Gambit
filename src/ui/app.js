@@ -6,6 +6,7 @@ import {
   ROOK,
   BISHOP,
   KNIGHT,
+  KING,
   PAWN,
   FLAG_CAPTURE,
   FLAG_EP,
@@ -198,6 +199,7 @@ export class GambitApp {
     this.legalForSelected = [];
     this.flipped = false;
     this.hintMove = null;
+    this.practiceWhyOpen = false;
     this.aiThinking = false;
     this.aiGeneration = 0;
     this.aiInfoDepth = 0;
@@ -284,6 +286,12 @@ export class GambitApp {
       practiceBody: id('practiceBody'),
       practiceGoals: id('practiceGoals'),
       practiceShow: id('practiceShow'),
+      practiceUndo: id('practiceUndo'),
+      practiceWhy: id('practiceWhy'),
+      practiceWhyText: id('practiceWhyText'),
+      practiceWhyBtn: id('practiceWhyBtn'),
+      practiceHelpDialog: id('practiceHelpDialog'),
+      practicePieceGuide: id('practicePieceGuide'),
       practiceNote: id('practiceNote'),
       levelGroup: id('levelGroup'),
       timeGroup: id('timeGroup'),
@@ -327,6 +335,7 @@ export class GambitApp {
 
   buildDialogOptions() {
     this.elements.levelGrid.innerHTML = Object.entries(LEVELS)
+      .filter(([key]) => key !== 'practice')
       .map(
         ([key, level]) => `
         <button type="button" class="level-card" data-level="${key}" aria-pressed="false">
@@ -514,7 +523,10 @@ export class GambitApp {
 
   updateViewChrome() {
     const welcome = this.screen === 'welcome';
-    if (this.elements.app) this.elements.app.dataset.view = this.screen;
+    if (this.elements.app) {
+      this.elements.app.dataset.view = this.screen;
+      this.elements.app.dataset.mode = this.config.mode;
+    }
     this.elements.welcomeView?.classList.toggle('is-hidden', !welcome);
     this.elements.gameView?.classList.toggle('is-hidden', welcome);
     if (this.elements.headerNewLabel) this.elements.headerNewLabel.textContent = welcome ? 'Play' : 'New game';
@@ -580,10 +592,12 @@ export class GambitApp {
       timeControl: this.config.timeControl,
     };
     if (requested === 'practice') {
-      this.newGameDraft.level = 'beginner';
+      this.newGameDraft.level = 'practice';
       this.newGameDraft.timeControl = 'none';
     } else if (requested === 'ai') {
-      if (this.newGameDraft.level === 'beginner') this.newGameDraft.level = 'intermediate';
+      if (this.newGameDraft.level === 'beginner' || this.newGameDraft.level === 'practice') {
+        this.newGameDraft.level = 'intermediate';
+      }
       if (this.newGameDraft.timeControl === 'none') this.newGameDraft.timeControl = '10+0';
     } else if (requested === 'local') {
       this.newGameDraft.timeControl = 'none';
@@ -657,7 +671,7 @@ export class GambitApp {
       const previous = this.newGameDraft.mode;
       this.newGameDraft.mode = value;
       if (value === 'practice') {
-        this.newGameDraft.level = 'beginner';
+        this.newGameDraft.level = 'practice';
         this.newGameDraft.timeControl = 'none';
       } else if (previous === 'practice') {
         this.newGameDraft.level = 'intermediate';
@@ -726,7 +740,7 @@ export class GambitApp {
     this.config = {
       mode,
       humanColor: side,
-      level: mode === 'practice' ? 'beginner' : config.level || 'intermediate',
+      level: mode === 'practice' ? 'practice' : config.level || 'intermediate',
       timeControl: mode === 'practice' ? 'none' : timeControl.id,
     };
     this.settings.mode = this.config.mode;
@@ -741,6 +755,7 @@ export class GambitApp {
     this.selectedSq = -1;
     this.legalForSelected = [];
     this.hintMove = null;
+    this.practiceWhyOpen = false;
     this.aiThinking = false;
     this.analysis = null;
     this.analysisEnabled = this.settings.autoAnalyze;
@@ -809,7 +824,7 @@ export class GambitApp {
     this.config = {
       mode,
       humanColor: side === 'b' ? 'b' : 'w',
-      level: practice ? 'beginner' : config.level || 'intermediate',
+      level: practice ? 'practice' : config.level || 'intermediate',
       timeControl: practice ? 'none' : config.timeControl || '10+0',
     };
     this.settings.mode = this.config.mode;
@@ -828,6 +843,7 @@ export class GambitApp {
     this.selectedSq = -1;
     this.legalForSelected = [];
     this.hintMove = null;
+    this.practiceWhyOpen = false;
     this.analysis = null;
     this.analysisEnabled = this.settings.autoAnalyze;
     this.gameStartedAt = Date.now();
@@ -861,7 +877,7 @@ export class GambitApp {
     this.announce(
       `New game. ${
         this.config.mode === 'practice'
-          ? 'Practice mode. No clock. The coach explains each move.'
+          ? `Practice mode. You are ${this.config.humanColor === 'w' ? 'White' : 'Black'}. The gentle coach will not attack first.`
           : this.config.mode === 'ai'
             ? `You are ${this.config.humanColor === 'w' ? 'White' : 'Black'}.`
             : 'Two players.'
@@ -880,8 +896,8 @@ export class GambitApp {
     const level = LEVELS[this.config.level];
     const whiteEngine = isAI && human === 'b';
     const blackEngine = isAI && human === 'w';
-    const engineName = practice ? 'Gambit Coach' : 'Gambit Engine';
-    const engineSub = practice ? 'Beginner · Guide' : `${level.label} · ${level.rating}`;
+    const engineName = practice ? 'Practice coach' : 'Gambit Engine';
+    const engineSub = practice ? 'Gentle · Never attacks first' : `${level.label} · ${level.rating}`;
     const humanSub = practice ? 'Learning · No clock' : 'Human';
     this.elements.whiteName.textContent = whiteEngine ? engineName : isAI ? 'You' : 'Player 1';
     this.elements.blackName.textContent = blackEngine ? engineName : isAI ? 'You' : 'Player 2';
@@ -987,6 +1003,20 @@ export class GambitApp {
     return null;
   }
 
+  practiceFeedback(entry) {
+    const flags = moveFlags(entry.move);
+    if (flags & FLAG_CASTLE) return 'Castle — your king is safer now.';
+    if (flags & FLAG_CAPTURE) return 'You captured a piece. Nice.';
+    if (entry.san.endsWith('#') || entry.san.endsWith('+')) return 'Check — the king must answer.';
+    const before = new Position(entry.fenBefore);
+    const type = pieceType(before.board[moveFrom(entry.move)]);
+    if (type === PAWN && CENTER_SQUARES.has(squareName(moveTo(entry.move)))) return 'Good — your pawn controls the middle.';
+    if (type === KNIGHT) return 'Good — your knight is active.';
+    if (type === BISHOP) return 'Good — your bishop is out.';
+    if (type === PAWN) return 'Your pawn moved forward.';
+    return 'Move played. Now follow the next goal.';
+  }
+
   practiceProgress() {
     const human = this.config.humanColor;
     const entries = this.game.history.filter((entry) => entrySide(entry) === human);
@@ -1080,15 +1110,9 @@ export class GambitApp {
     this.hintMove = move;
     this.legalForSelected = this.game.legalMoves().filter((candidate) => moveFrom(candidate) === from);
     this.renderBoard({ animate: false });
+    this.renderPracticeDock();
     this.sound.play('notify');
-    this.announce(`Suggested move ${moveToSan(this.game.position, move)}. Tap the highlighted square.`);
-  }
-
-  openPracticeDetail() {
-    this.switchTab('coach');
-    requestAnimationFrame(() => {
-      this.elements.coachTitle?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    });
+    this.announce(`Suggested move ${moveToSan(this.game.position, move)}. Tap the glowing square.`);
   }
 
   renderPracticeDock() {
@@ -1106,49 +1130,63 @@ export class GambitApp {
     const hasCastleMove = this.game.legalMoves().some((move) => moveFlags(move) & FLAG_CASTLE);
     const stageCopy = [
       {
-        title: 'Take the centre',
-        body: 'Move the pawn in front of your king two squares. It gives your pieces room and lets a bishop out.',
+        title: "Move the king's pawn",
+        body: 'Tap the pawn in front of your king, then tap the glowing square two steps above it.',
+        why: 'This opens space for your bishop and queen. The middle is the best place for a pawn.',
       },
       {
         title: 'Bring out a knight',
-        body: 'Move a knight toward the centre. Knights are strongest in the middle, where they reach the most squares.',
+        body: 'Tap a knight on your back row, then tap a glowing square near the middle.',
+        why: 'Knights are strongest near the middle. From f3 or c3 a knight can reach up to eight squares.',
       },
       {
-        title: hasCastleMove ? 'Castle your king' : 'Make room to castle',
+        title: hasCastleMove ? 'Castle your king' : 'Get ready to castle',
         body: hasCastleMove
-          ? 'Move your king two squares toward a rook. Castling hides the king and brings the rook into play.'
-          : 'Move a knight or bishop off the back rank. Once the squares between king and rook are empty, castle to safety.',
+          ? 'Move your king two squares toward a rook. The rook jumps to the other side.'
+          : 'Move a knight or bishop off the back row. Then you can castle.',
+        why: 'Castling hides your king behind pawns and brings your rook into the game.',
       },
       {
-        title: 'Build a plan',
-        body: 'Connect your rooks and keep every piece protected. Ask what your opponent is threatening before each move.',
+        title: 'Keep developing',
+        body: 'Bring out your other knight or bishop. Then connect your rooks.',
+        why: 'Every piece should have a job. Bring them out before you look for an attack.',
       },
     ];
 
-    let kicker = 'Your first move';
+    let kicker = `You are ${this.config.humanColor === 'w' ? 'White' : 'Black'} · Your first move`;
     let step = stage < progress.goals.length ? `Step ${stage + 1} of 3` : 'Lesson complete';
     let copy = stageCopy[stage] || stageCopy[3];
 
     if (reviewing) {
       kicker = `Reviewing move ${this.viewPly}`;
-      copy = { title: 'Back to the live game', body: 'Return to the latest position to keep playing and see your next goal.' };
+      copy = { title: 'Back to the live game', body: 'Return to the latest position to keep playing.', why: 'Review is for looking back. Live play is where you make your next move.' };
       step = 'Review';
     } else if (over) {
       const result = this.resultView();
       kicker = 'Lesson finished';
-      copy = { title: result.title, body: result.subtitle };
+      copy = { title: result.title, body: result.subtitle, why: 'Every game is practice. Start another one whenever you are ready.' };
       step = 'Final';
     } else if (this.aiThinking) {
-      kicker = 'Coach is replying…';
+      kicker = 'Coach is moving…';
+      copy = { ...copy, title: 'Coach is moving', body: 'The coach is making a quiet move. Get ready for your turn.' };
     } else if (last) {
-      const info = describeMove(last.entry, Math.ceil((last.index + 1) / 2));
-      kicker = `You played ${last.entry.san} · ${info.idea}`;
+      kicker = this.practiceFeedback(last.entry);
+    }
+
+    const hint = this.hintMove;
+    const showingHint = hint && !reviewing && !over && !this.aiThinking && this.selectedSq === moveFrom(hint);
+    if (showingHint) {
+      kicker = 'Follow the arrow';
+      copy = { ...copy, title: 'Now make the move', body: `Tap the glowing square to play ${moveToSan(this.game.position, hint)}.` };
     }
 
     this.elements.practiceKicker.textContent = kicker;
     this.elements.practiceStep.textContent = step;
     this.elements.practiceTitle.textContent = copy.title;
     this.elements.practiceBody.textContent = copy.body;
+    if (this.elements.practiceWhyText) this.elements.practiceWhyText.textContent = copy.why;
+    this.elements.practiceWhy?.classList.toggle('is-hidden', !this.practiceWhyOpen);
+    this.elements.practiceWhyBtn?.setAttribute('aria-expanded', this.practiceWhyOpen ? 'true' : 'false');
     this.elements.practiceGoals.innerHTML = progress.goals
       .map((goal, index) => {
         const active = !reviewing && !over && index === stage;
@@ -1165,6 +1203,34 @@ export class GambitApp {
       this.elements.practiceShow.disabled = !canShow;
       this.elements.practiceShow.title = canShow ? 'Highlight a good move for this goal' : 'Available on your turn';
     }
+    if (this.elements.practiceUndo) {
+      this.elements.practiceUndo.disabled = !this.game.history.length;
+      this.elements.practiceUndo.title = this.game.history.length ? 'Take back your last move' : 'No moves to take back yet';
+    }
+  }
+
+  togglePracticeWhy() {
+    this.practiceWhyOpen = !this.practiceWhyOpen;
+    this.renderPracticeDock();
+  }
+
+  openPracticeHelp() {
+    if (!this.elements.practicePieceGuide) return;
+    const rows = [
+      [PAWN, 'Pawn', 'One square forward. Two on its first move. Captures diagonally.'],
+      [KNIGHT, 'Knight', 'Jumps in an L-shape. The only piece that can jump over others.'],
+      [BISHOP, 'Bishop', 'Any distance diagonally. Stays on one colour.'],
+      [ROOK, 'Rook', 'Any distance in a straight line.'],
+      [QUEEN, 'Queen', 'Combines the rook and the bishop. The most powerful piece.'],
+      [KING, 'King', 'One square in any direction. Keep him safe.'],
+    ];
+    this.elements.practicePieceGuide.innerHTML = rows
+      .map(
+        ([code, name, text]) =>
+          `<div class="piece-guide-row"><span class="piece-guide-icon">${pieceSvg(code)}</span><span><strong>${name}</strong>${text}</span></div>`,
+      )
+      .join('');
+    this.showDialog(this.elements.practiceHelpDialog);
   }
 
   renderAll({ animate = true } = {}) {
@@ -1437,12 +1503,14 @@ export class GambitApp {
     this.hintMove = null;
     this.legalForSelected = this.game.legalMoves().filter((move) => moveFrom(move) === sq);
     this.renderBoard({ animate: false });
+    this.renderPracticeDock();
   }
 
   clearSelection() {
     this.selectedSq = -1;
     this.legalForSelected = [];
     this.renderBoard({ animate: false });
+    this.renderPracticeDock();
   }
 
   async tryMove(from, to) {
@@ -1532,6 +1600,7 @@ export class GambitApp {
     this.updateEnginePill('thinking');
     this.updateStatus();
     this.renderBoard({ animate: false });
+    this.renderPracticeDock();
     const aiSide = this.game.turn === WHITE ? 'w' : 'b';
     this.clock.ensureStarted(aiSide);
 
@@ -1734,9 +1803,24 @@ export class GambitApp {
     }
     if (this.config.mode !== 'local') {
       const humanWon = winner === this.config.humanColor;
+      if (this.config.mode === 'practice') {
+        return humanWon
+          ? {
+              eyebrow: 'You did it',
+              title: 'You won!',
+              subtitle: `by ${reason}`,
+              icon: 'i-trophy',
+            }
+          : {
+              eyebrow: 'Good try',
+              title: 'The coach won this one',
+              subtitle: `${reason} — take a move back or start again`,
+              icon: 'i-flag',
+            };
+      }
       return {
         eyebrow: humanWon ? 'Victory' : 'Defeat',
-        title: humanWon ? 'You win' : this.config.mode === 'practice' ? 'Coach wins' : 'Engine wins',
+        title: humanWon ? 'You win' : 'Engine wins',
         subtitle: `by ${reason}`,
         icon: humanWon ? 'i-trophy' : 'i-flag',
       };
@@ -2089,7 +2173,7 @@ export class GambitApp {
         this.openNewGameDialog(this.screen === 'welcome' ? 'ai' : null);
         break;
       case 'welcome-practice':
-        this.startNewGame({ mode: 'practice', side: 'w', level: 'beginner', timeControl: 'none' });
+        this.startNewGame({ mode: 'practice', side: 'w', level: 'practice', timeControl: 'none' });
         break;
       case 'welcome-engine':
         this.openNewGameDialog('ai');
@@ -2122,8 +2206,11 @@ export class GambitApp {
       case 'practice-show':
         this.showPracticeSuggestion();
         break;
-      case 'practice-detail':
-        this.openPracticeDetail();
+      case 'practice-why':
+        this.togglePracticeWhy();
+        break;
+      case 'practice-help':
+        this.openPracticeHelp();
         break;
       case 'analyze':
         this.toggleAnalysis();

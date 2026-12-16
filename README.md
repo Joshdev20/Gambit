@@ -2,7 +2,7 @@
 
 **Chess, refined.** A premium, offline-first chess app with a built-in engine, tournament clocks, live analysis, full PGN support, and a guided practice mode that teaches the game move by move. No accounts, no backend, no network calls.
 
-![Version](https://img.shields.io/badge/version-2.2.0-c8a15a)
+![Version](https://img.shields.io/badge/version-2.3.0-c8a15a)
 ![Offline](https://img.shields.io/badge/offline-first-2f7d5b)
 ![Tests](https://img.shields.io/badge/tests-26%20passing-2f7d5b)
 
@@ -10,13 +10,13 @@
 
 - **Welcome first** — a designed landing screen introduces the three ways to play, surfaces a saved game, and keeps the board one click away. Practice is the primary first step. No clock, a gentle opponent, a move-by-move coach in plain English, and a compact guide to how each piece moves.
 - **Built-in engine** — negamax with alpha-beta pruning, iterative deepening, quiescence search, transposition tables, killer/history move ordering, and a tapered evaluation (material, pawn structure, king safety, mobility).
-- **Five strength levels** — Beginner (600) through Master (2250), each with its own depth, time budget, randomness, and blunder profile. An opening book keeps the first moves human.
+- **Five strength levels** — Beginner (600) through Master (2250), each with its own depth, time budget, randomness, and blunder profile. An opening book keeps the first moves human. Practice adds a sixth, deliberately gentle coach that only plays quiet moves and never attacks first, so beginners can learn without being punished.
 - **Tournament clocks** — bullet, blitz, rapid, and classical presets with increment, low-time warnings, timeout detection, and pause/resume across dialogs, reviews, and tab switches.
 - **Live analysis** — evaluation bar, score, depth, nodes, speed, and principal variation, streamed from a Web Worker so the interface never blocks.
 - **PGN and FEN** — paste a game or position, load a `.pgn` file, copy the current FEN, and export a standards-compliant PGN with headers.
 - **Game review** — step through the move list with buttons or keyboard, jump to any ply, and return to the live position.
 - **Autosave and resume** — the current game, clocks, move history, settings, and practice progress are saved locally, so a refresh or accidental close does not lose the game.
-- **Polished interaction** — a full-viewport game shell with the board as the dominant surface, drag or tap to move, legal-move hints, last-move and check highlights, captured-material trays, promotion picker, sounds, and smooth piece animation.
+- **Polished interaction** — a full-viewport game shell with the board as the dominant surface, drag or tap to move, legal-move hints, last-move and check highlights, captured-material trays, promotion picker, sounds, and smooth piece animation. Practice goes further: the board fills the screen and the lesson card sits beside it on wide screens or directly below it on phones, with no scrolling to reach **Show me**.
 - **Four board finishes, light/dark/system themes, responsive layouts** from 320 px phones to wide desktops.
 - **Accessible by default** — ARIA chess grid, screen-reader announcements, full keyboard play, visible focus states, reduced-motion support, and AA-conscious contrast.
 - **Installable PWA** — service worker precaches the shell, JavaScript, CSS, and fonts. A dismissible install notice offers the browser install prompt, with Add to Home Screen guidance on iOS. After installation, Gambit launches and plays with no connection.
@@ -56,7 +56,7 @@ npm test
 | Toggle analysis | **Analyze** | `A` |
 | Browse history | Move-list buttons or arrows | `←` / `→`, `Home` / `End` |
 
-Practice starts with no clock and keeps a guided lesson card directly beside the board. It names one goal at a time — centre, knight, castle — explains the next move in plain English, and can highlight a suggested move with **Show me**. **Full notes** opens the detailed move coach, and **How the pieces move** is always one click away. Open **Settings** to switch theme, board finish, coordinates, legal-move hints, sound, auto-analysis, and animations. Preferences persist in `localStorage`.
+Practice starts with no clock and gives the board the whole screen. The lesson card is beside the board on desktop and directly below it on phones, always in the first viewport. It names one goal at a time — centre, knight, castle — and explains the next move in plain English. **Show me the move** highlights the exact piece and target, **Why?** explains the idea, **Take back** undoes your last turn, and **Pieces** opens a one-minute guide to how every piece moves. The practice coach only plays quiet moves, so it never attacks first. Open **Settings** to switch theme, board finish, coordinates, legal-move hints, sound, auto-analysis, and animations. Preferences persist in `localStorage`.
 
 ## Architecture
 
@@ -73,7 +73,7 @@ src/
 │   ├── search.js      Iterative deepening, alpha-beta, quiescence, TT
 │   ├── evaluate.js    Tapered evaluation
 │   ├── book.js        Opening book
-│   ├── levels.js      Strength presets
+│   ├── levels.js      Strength presets, including the gentle practice coach
 │   └── worker.js      Engine Web Worker entry point
 ├── ui/
 │   ├── app.js         Application controller and game flow
@@ -86,7 +86,7 @@ src/
 │   ├── pieces.js      SVG sprite loader
 │   ├── sound.js       Web Audio cues
 │   └── storage.js     Versioned settings and saved-game persistence
-├── styles/            Tokens, layout, welcome, board, sidebar, dialogs, responsive
+├── styles/            Tokens, layout, welcome, board, sidebar, practice, dialogs, responsive
 └── main.js            Boot, fonts, service worker registration
 ```
 
@@ -100,7 +100,7 @@ The rules engine is UI-agnostic and covered by perft and rules tests. The AI run
 - Castling, en passant, promotion, check, checkmate, stalemate, repetition, and fifty-move rules.
 - SAN generation and parsing, including disambiguation, captures, checks, and mate suffixes.
 
-Browser smoke checks cover the welcome-to-game flow, saved-game resume, practice coach notes, AI and two-player modes, mobile layout, and offline reload. The service worker precaches the app shell, piece artwork, hashed bundles, and font files, so both the welcome screen and the board render with the network disabled.
+Browser smoke checks cover the welcome-to-game flow, saved-game resume, the full-screen practice shell at 320–1440 px and landscape, **Show me**, **Why?**, **Take back**, the piece guide, AI and two-player modes, and offline reload. The service worker precaches the app shell, piece artwork, hashed bundles, and font files, so both the welcome screen and the board render with the network disabled.
 
 ## Deployment
 

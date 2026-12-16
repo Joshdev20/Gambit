@@ -1,4 +1,14 @@
 export const LEVELS = {
+  practice: {
+    label: 'Gentle coach',
+    rating: 400,
+    description: 'Makes quiet, simple moves',
+    maxDepth: 1,
+    timeMs: 80,
+    randomness: 0,
+    blunderChance: 0,
+    gentle: true,
+  },
   beginner: {
     label: 'Beginner',
     rating: 600,

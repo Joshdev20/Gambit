@@ -217,7 +217,7 @@
 
             <footer class="welcome-footer">
               <span>Gambit · A quiet place to play</span>
-              <span>Version 2.2.0 · Local-first</span>
+              <span>Version 2.3.0 · Local-first</span>
             </footer>
           </div>
         </section>
@@ -260,22 +260,37 @@
             <div class="player-clock" id="whiteClock" aria-live="off">10:00</div>
           </div>
         </section>
+            <section class="practice-dock is-hidden" id="practiceDock" aria-labelledby="practiceTitle" aria-live="polite">
+              <div class="practice-main">
+                <div class="practice-dock-head">
+                  <span class="practice-kicker" id="practiceKicker">Your first move</span>
+                  <span class="practice-step" id="practiceStep">Step 1 of 3</span>
+                </div>
+                <h2 class="practice-title" id="practiceTitle">Move the king's pawn</h2>
+                <p class="practice-body" id="practiceBody">Tap the pawn in front of your king, then tap the glowing square two steps above it.</p>
+                <div class="practice-why is-hidden" id="practiceWhy">
+                  <p id="practiceWhyText"></p>
+                </div>
+              </div>
+              <div class="practice-side">
+                <div class="practice-goals" id="practiceGoals" aria-label="Lesson goals"></div>
+                <div class="practice-actions">
+                  <button class="practice-show" type="button" data-action="practice-show" id="practiceShow">
+                    <svg class="icon"><use href="#i-sparkles"></use></svg><span>Show me the move</span>
+                  </button>
+                  <button class="practice-tool" type="button" data-action="undo" id="practiceUndo" aria-label="Take back your last move">
+                    <svg class="icon"><use href="#i-undo"></use></svg><span>Take back</span>
+                  </button>
+                  <button class="practice-tool" type="button" data-action="practice-why" id="practiceWhyBtn" aria-label="Why this move matters" aria-expanded="false">
+                    <svg class="icon"><use href="#i-bulb"></use></svg><span>Why?</span>
+                  </button>
+                  <button class="practice-tool" type="button" data-action="practice-help" aria-label="How the pieces move">
+                    <svg class="icon"><use href="#i-board"></use></svg><span>Pieces</span>
+                  </button>
+                </div>
+              </div>
+            </section>
         <aside class="sidebar">
-          <section class="practice-dock is-hidden" id="practiceDock" aria-labelledby="practiceTitle" aria-live="polite">
-            <div class="practice-dock-head">
-              <span class="practice-kicker" id="practiceKicker">Your first move</span>
-              <span class="practice-step" id="practiceStep">Step 1 of 3</span>
-            </div>
-            <h2 class="practice-title" id="practiceTitle">Take the centre</h2>
-            <p class="practice-body" id="practiceBody">Move the pawn in front of your king two squares. It gives your pieces room and lets a bishop out.</p>
-            <div class="practice-goals" id="practiceGoals" aria-label="Opening goals"></div>
-            <div class="practice-actions">
-              <button class="practice-show" type="button" data-action="practice-show" id="practiceShow">
-                <svg class="icon"><use href="#i-sparkles"></use></svg><span>Show me</span>
-              </button>
-              <button class="practice-detail" type="button" data-action="practice-detail">Full notes</button>
-            </div>
-          </section>
           <div class="tabs" role="tablist" aria-label="Game panels">
             <button class="tab is-active" role="tab" aria-selected="true" data-tab="moves">
               <svg class="icon"><use href="#i-board"></use></svg><span>Moves</span>
@@ -463,7 +478,7 @@
         </div>
         <div class="practice-note is-hidden" id="practiceNote">
           <svg class="icon"><use href="#i-bulb"></use></svg>
-          <p><strong>Practice mode.</strong> No clock, a gentle opponent, and a coach that explains every move in plain English.</p>
+          <p><strong>Practice mode.</strong> No clock. The gentle coach will not attack first, and the coach explains every move in plain English.</p>
         </div>
         <footer class="dialog-footer">
           <button type="button" class="btn btn-ghost" data-close id="newGameCancel">Cancel</button>
@@ -472,6 +487,24 @@
           </button>
         </footer>
       </form>
+    </dialog>
+
+
+    <dialog class="dialog dialog--compact" id="practiceHelpDialog" aria-labelledby="practiceHelpTitle">
+      <div class="dialog-body">
+        <header class="dialog-header">
+          <div>
+            <span class="eyebrow">Beginner guide</span>
+            <h2 id="practiceHelpTitle">How the pieces move</h2>
+          </div>
+          <button class="icon-btn" data-close aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button>
+        </header>
+        <div class="piece-guide" id="practicePieceGuide"></div>
+        <p class="practice-help-goal"><strong>Your goal:</strong> attack the other king until it cannot escape. That is checkmate.</p>
+        <footer class="dialog-footer">
+          <button class="btn btn-primary" data-close>Got it</button>
+        </footer>
+      </div>
     </dialog>
 
     <dialog class="dialog dialog--compact" id="promotionDialog" aria-labelledby="promotionTitle">
