@@ -72,6 +72,23 @@ export class Game {
     return count;
   }
 
+  moveSafety(move) {
+    const next = new Position(this.fen);
+    const undo = next.makeMove(move);
+    const hash = next.hashKey;
+    const repeats = this.hashHistory.filter((entry) => entry === hash).length + 1;
+    const fiftyMove = next.halfmove >= 100;
+    const insufficient = hasInsufficientMaterial(next);
+    next.unmakeMove(move, undo);
+    return {
+      repeats,
+      fiftyMove,
+      insufficient,
+      fresh: repeats === 1,
+      safe: repeats < 3 && !fiftyMove && !insufficient,
+    };
+  }
+
   updateResult() {
     const legal = generateLegalMoves(this.position);
     if (legal.length === 0) {

@@ -1191,9 +1191,24 @@ export class GambitApp {
     return { goals, activeIndex: activeIndex === -1 ? goals.length : activeIndex };
   }
 
+  practiceCoachMoves(moves) {
+    const evaluated = moves.map((move) => ({ move, ...this.game.moveSafety(move) }));
+    const safe = evaluated.filter((candidate) => candidate.safe);
+    const fresh = safe.filter((candidate) => candidate.fresh);
+    const pool = (fresh.length ? fresh : safe.length ? safe : evaluated).map((candidate) => candidate.move);
+    const quiet = pool.filter((move) => {
+      const flags = moveFlags(move);
+      return !(flags & (FLAG_CAPTURE | FLAG_EP)) && !this.game.position.board[moveTo(move)];
+    });
+    return quiet.length ? quiet : pool;
+  }
+
   practiceSuggestion() {
     if (this.game.turn !== this.humanSide || this.game.result !== RESULTS.ONGOING) return null;
-    const legal = this.game.legalMoves();
+    const evaluated = this.game.legalMoves().map((move) => ({ move, ...this.game.moveSafety(move) }));
+    const legal = evaluated
+      .filter((candidate) => candidate.safe && candidate.fresh)
+      .map((candidate) => candidate.move);
     if (!legal.length) return null;
     const position = this.game.position;
     const stage = this.practiceProgress().activeIndex;
@@ -1251,7 +1266,7 @@ export class GambitApp {
     }
     const move = this.practiceSuggestion();
     if (!move) {
-      toast('No suggestion available in this position.', { type: 'info' });
+      toast('No repetition-free suggestion available. Try another move.', { type: 'info' });
       return;
     }
     const from = moveFrom(move);
@@ -1731,24 +1746,23 @@ export class GambitApp {
     this.renderAll({ animate: true });
     this.persistGame();
 
+    const check = this.game.position.inCheck(this.game.turn);
+    const moveSound = check
+      ? 'check'
+      : moveFlags(move) & FLAG_CASTLE
+        ? 'castle'
+        : moveFlags(move) & FLAG_PROMO
+          ? 'promote'
+          : isCapture
+            ? 'capture'
+            : 'move';
+    this.sound.play(moveSound);
     if (this.game.result !== RESULTS.ONGOING) {
       this.sound.play('gameEnd');
       this.handleGameOver();
       return;
     }
-    const check = this.game.position.inCheck(this.game.turn);
-    if (check) {
-      this.sound.play('check');
-      this.boardView.flash('check');
-    } else if (moveFlags(move) & FLAG_CASTLE) {
-      this.sound.play('castle');
-    } else if (moveFlags(move) & FLAG_PROMO) {
-      this.sound.play('promote');
-    } else if (isCapture) {
-      this.sound.play('capture');
-    } else {
-      this.sound.play('move');
-    }
+    if (check) this.boardView.flash('check');
     const nextName = this.game.turn === WHITE ? 'White' : 'Black';
     this.announce(
       `${mover === WHITE ? 'White' : 'Black'} played ${entry.san}. ${nextName} to move${check ? ', check' : ''}.`,
@@ -1807,10 +1821,11 @@ export class GambitApp {
       this.aiThinking = false;
       this.updateEnginePill('ready');
       const legal = this.game.legalMoves();
-      if (result && legal.includes(result.move)) {
+      const choices = this.config.mode === 'practice' ? this.practiceCoachMoves(legal) : legal;
+      if (result && choices.includes(result.move)) {
         this.commitMove(result.move);
-      } else if (legal.length) {
-        this.commitMove(legal[Math.floor(Math.random() * legal.length)]);
+      } else if (choices.length) {
+        this.commitMove(choices[Math.floor(Math.random() * choices.length)]);
       }
     } catch (error) {
       if (generation !== this.aiGeneration) return;
@@ -1818,7 +1833,8 @@ export class GambitApp {
       this.updateEnginePill('offline');
       toast('Engine unavailable — playing a random move.', { type: 'error' });
       const legal = this.game.legalMoves();
-      if (legal.length) this.commitMove(legal[Math.floor(Math.random() * legal.length)]);
+      const choices = this.config.mode === 'practice' ? this.practiceCoachMoves(legal) : legal;
+      if (choices.length) this.commitMove(choices[Math.floor(Math.random() * choices.length)]);
     }
   }
 

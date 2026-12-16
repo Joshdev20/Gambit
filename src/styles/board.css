@@ -184,11 +184,11 @@
 }
 
 @keyframes piece-out {
-  to { opacity: 0; transform: var(--piece-transform) scale(0.7); }
+  to { opacity: 0; }
 }
 
 @keyframes piece-in {
-  from { opacity: 0; transform: scale(0.75); }
+  from { opacity: 0; }
 }
 
 .board.no-anim .piece {

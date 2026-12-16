@@ -66,7 +66,8 @@ export class SoundManager {
     this.unlock();
     switch (event) {
       case 'move':
-        this.tone({ frequency: 260, endFrequency: 180, duration: 0.06, type: 'triangle', gain: 0.05 });
+        this.noise({ duration: 0.035, gain: 0.025 });
+        this.tone({ frequency: 300, endFrequency: 200, duration: 0.055, type: 'triangle', gain: 0.06 });
         break;
       case 'capture':
         this.noise({ gain: 0.055 });

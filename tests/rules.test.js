@@ -79,6 +79,14 @@ describe('game termination', () => {
     expect(game.result).toBe('1/2-1/2');
   });
 
+  it('flags a move that would repeat the position', () => {
+    const game = play(undefined, ['Nf3', 'Nf6', 'Ng1', 'Ng8', 'Nf3', 'Nf6', 'Ng1']);
+    const repeat = parseSan(game.position, 'Ng8');
+    const fresh = parseSan(game.position, 'e5');
+    expect(game.moveSafety(repeat)).toMatchObject({ repeats: 3, fresh: false, safe: false });
+    expect(game.moveSafety(fresh)).toMatchObject({ repeats: 1, fresh: true, safe: true });
+  });
+
   it('detects the fifty-move rule', () => {
     const game = new Game('8/8/8/4k3/8/4K3/8/7R w - - 99 80');
     game.makeSan('Rh5+');
