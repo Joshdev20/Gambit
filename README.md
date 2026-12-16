@@ -19,7 +19,7 @@
 - **Polished interaction** — drag or tap to move, legal-move hints, last-move and check highlights, captured-material trays, promotion picker, sounds, and smooth piece animation.
 - **Four board finishes, light/dark/system themes, responsive layouts** from 320 px phones to wide desktops.
 - **Accessible by default** — ARIA chess grid, screen-reader announcements, full keyboard play, visible focus states, reduced-motion support, and AA-conscious contrast.
-- **Installable PWA** — service worker precaches the shell, JavaScript, CSS, and fonts. After the first visit, Gambit launches and plays with no connection.
+- **Installable PWA** — service worker precaches the shell, JavaScript, CSS, and fonts. A dismissible install notice offers the browser install prompt, with Add to Home Screen guidance on iOS. After installation, Gambit launches and plays with no connection.
 
 ## Quick start
 
@@ -81,6 +81,7 @@ src/
 │   ├── clock.js       Clock state machine
 │   ├── engine-client.js  Worker RPC with request generations
 │   ├── coach.js       Beginner-friendly move explanations and move notes
+│   ├── install.js     PWA install prompt and dismissible notice
 │   ├── overlays.js    Toasts, dialogs, promotion, material balance
 │   ├── pieces.js      SVG sprite loader
 │   ├── sound.js       Web Audio cues

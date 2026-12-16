@@ -869,3 +869,86 @@ kbd {
 .coach-review.is-hidden {
   display: none;
 }
+
+.install-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  margin: 10px 12px 0;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--surface-2), transparent 75%);
+}
+
+.install-card.is-hidden {
+  display: none;
+}
+
+.install-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.install-icon .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.install-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.install-copy strong {
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.install-copy span {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 10px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.install-action {
+  flex: none;
+  padding: 5px 9px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.install-action:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.install-dismiss {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--text-3);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.install-dismiss:hover {
+  color: var(--text);
+}

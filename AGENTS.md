@@ -12,6 +12,7 @@
 - `src/engine/` is UI-agnostic: position model, legal move generation, SAN, PGN, and game history. Keep it free of DOM imports.
 - `src/ai/` runs in a Web Worker. Search is iterative-deepening negamax with alpha-beta, quiescence, a transposition table, and a tapered evaluation. Level personality lives in `levels.js`.
 - `src/ui/app.js` owns game flow, clocks, dialogs, analysis, import/export, and keyboard handling. Practice mode is a first-class mode alongside `ai` and `local`.
+- `src/ui/install.js` owns the PWA install notice. It listens for `beforeinstallprompt`, falls back to browser/iOS instructions, hides in standalone mode, and remembers dismissal under `gambit.install.dismissed.v1`.
 - `src/ui/coach.js` turns move metadata into plain-English explanations. Keep it UI-free: it reads `fenBefore`, move flags, and undo data, and returns copy for the coach panel.
 - `src/ui/board-view.js` owns square/piece DOM, drag-and-drop, arrows, and animation.
 - `src/styles/` uses design tokens in `tokens.css`; responsive overrides live in `responsive.css`.

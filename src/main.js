@@ -3,10 +3,12 @@ import '@fontsource/instrument-serif/400.css';
 import './styles/index.css';
 import { loadPieceSprite } from './ui/pieces.js';
 import { createApp } from './ui/app.js';
+import { setupInstallNotice } from './ui/install.js';
 
 async function boot() {
   await loadPieceSprite();
   createApp();
+  setupInstallNotice();
   requestAnimationFrame(() => document.body.classList.add('is-ready'));
 }
 
