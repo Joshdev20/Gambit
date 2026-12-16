@@ -48,6 +48,11 @@ export function setupInstallNotice() {
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
     hideNotice();
+    try {
+      localStorage.removeItem(DISMISS_KEY);
+    } catch {
+      /* storage may be unavailable */
+    }
     toast('Gambit is installed. It will open offline from your home screen.', { type: 'success' });
   });
 
