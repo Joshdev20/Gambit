@@ -2,7 +2,7 @@
 
 **Chess, refined.** A premium, offline-first chess app with a built-in engine, tournament clocks, live analysis, full PGN support, and a guided practice mode that teaches the game move by move. No accounts, no backend, no network calls.
 
-![Version](https://img.shields.io/badge/version-2.3.4-c8a15a)
+![Version](https://img.shields.io/badge/version-2.3.5-c8a15a)
 ![Offline](https://img.shields.io/badge/offline-first-2f7d5b)
 ![Tests](https://img.shields.io/badge/tests-26%20passing-2f7d5b)
 
