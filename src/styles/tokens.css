@@ -1,4 +1,6 @@
 :root {
+  color-scheme: dark;
+  accent-color: var(--accent);
   --font-sans: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-display: 'Instrument Serif', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
 
@@ -45,6 +47,7 @@
 }
 
 :root[data-theme='light'] {
+  color-scheme: light;
   --bg: #f2f0eb;
   --bg-soft: #e9e6df;
   --surface: rgba(255, 255, 255, 0.66);
