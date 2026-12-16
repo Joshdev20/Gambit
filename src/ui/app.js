@@ -28,9 +28,10 @@ import { BoardView } from './board-view.js';
 import { EngineClient } from './engine-client.js';
 import { GameClock, formatClock } from './clock.js';
 import { SoundManager } from './sound.js';
-import { toast, askPromotion, askConfirm, materialBalance } from './overlays.js';
-import { loadSettings, saveSettings } from './storage.js';
+import { toast, clearToasts, askPromotion, askConfirm, materialBalance } from './overlays.js';
+import { loadSettings, saveSettings, loadSavedGame, saveGame, clearSavedGame } from './storage.js';
 import { pieceSvg } from './pieces.js';
+import { describeMove, coachNotation, welcomeCoach } from './coach.js';
 
 const OPENINGS = [
   { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'], name: 'Ruy López' },
@@ -196,6 +197,7 @@ export class GambitApp {
     this.dialogOpen = false;
     this.cursorSq = 60;
     this.gameStartedAt = Date.now();
+    this.lastPersistAt = 0;
     this.newGameDraft = {
       mode: this.settings.mode,
       side: this.settings.side,
@@ -206,15 +208,17 @@ export class GambitApp {
     this.buildDialogOptions();
     this.bindEvents();
     this.applySettings();
-    this.startNewGame(
-      {
-        mode: this.settings.mode,
-        side: this.settings.side,
-        level: this.settings.level,
-        timeControl: this.settings.timeControl,
-      },
-      { silent: true },
-    );
+    if (!this.restoreGame()) {
+      this.startNewGame(
+        {
+          mode: this.settings.mode,
+          side: this.settings.side,
+          level: this.settings.level,
+          timeControl: this.settings.timeControl,
+        },
+        { silent: true },
+      );
+    }
   }
 
   collectElements() {
@@ -255,6 +259,17 @@ export class GambitApp {
       statNodes: id('statNodes'),
       statSpeed: id('statSpeed'),
       pvLine: id('pvLine'),
+      coachBadge: id('coachBadge'),
+      coachTitle: id('coachTitle'),
+      coachBody: id('coachBody'),
+      coachTip: id('coachTip'),
+      coachNotes: id('coachNotes'),
+      coachCount: id('coachCount'),
+      coachReview: id('coachReview'),
+      coachBackToLive: id('coachBackToLive'),
+      practiceNote: id('practiceNote'),
+      levelGroup: id('levelGroup'),
+      timeGroup: id('timeGroup'),
       enginePill: id('enginePill'),
       enginePillText: id('enginePillText'),
       analyzeToggle: id('analyzeToggle'),
@@ -263,6 +278,9 @@ export class GambitApp {
       boardThemes: id('boardThemes'),
       newGameDialog: id('newGameDialog'),
       newGameForm: id('newGameForm'),
+      newGameNote: id('newGameNote'),
+      newGameCancel: id('newGameCancel'),
+      startGameLabel: id('startGameLabel'),
       aiSetup: id('aiSetup'),
       gameOverDialog: id('gameOverDialog'),
       resultIcon: id('resultIcon'),
@@ -400,6 +418,11 @@ export class GambitApp {
     });
 
     this.elements.backToLive.addEventListener('click', () => this.goToPly(this.game.history.length));
+    this.elements.coachNotes?.addEventListener('click', (event) => {
+      const note = event.target.closest('[data-coach-ply]');
+      if (note) this.goToPly(Number(note.dataset.coachPly));
+    });
+    this.elements.coachBackToLive?.addEventListener('click', () => this.goToPly(this.game.history.length));
     this.elements.board.addEventListener('keydown', (event) => this.handleBoardKey(event));
     window.addEventListener('keydown', (event) => this.handleWindowKey(event));
     document.addEventListener('pointerdown', () => this.sound.unlock(), { once: true });
@@ -409,8 +432,10 @@ export class GambitApp {
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) this.clock.pause();
-      else if (this.viewPly === null && !this.dialogOpen && this.game.result === RESULTS.ONGOING) {
+      if (document.hidden) {
+        this.clock.pause();
+        this.persistGame();
+      } else if (this.viewPly === null && !this.dialogOpen && this.game.result === RESULTS.ONGOING) {
         this.clock.resume();
       }
     });
@@ -419,7 +444,10 @@ export class GambitApp {
     scheme.addEventListener?.('change', () => {
       if (this.settings.theme === 'system') this.applyTheme();
     });
-    window.addEventListener('beforeunload', () => this.engine.destroy());
+    window.addEventListener('beforeunload', () => {
+      this.persistGame();
+      this.engine.destroy();
+    });
   }
 
   applySettings() {
@@ -469,12 +497,40 @@ export class GambitApp {
   openNewGameDialog() {
     this.newGameDraft = {
       mode: this.config.mode,
-      side: this.config.mode === 'ai' ? this.config.humanColor : 'w',
+      side: this.config.mode !== 'local' ? this.config.humanColor : 'w',
       level: this.config.level,
       timeControl: this.config.timeControl,
     };
+    if (this.newGameDraft.mode === 'practice') {
+      this.newGameDraft.level = 'beginner';
+      this.newGameDraft.timeControl = 'none';
+    }
     this.syncNewGameForm();
     this.showDialog(this.elements.newGameDialog);
+  }
+
+  updateNewGameCopy() {
+    const inProgress = this.game?.result === RESULTS.ONGOING && this.game.history.length > 0;
+    const practice = this.newGameDraft.mode === 'practice';
+    if (this.elements.newGameNote) {
+      this.elements.newGameNote.textContent = inProgress
+        ? 'Your current game is saved. Starting a new game will replace it.'
+        : this.game?.result !== RESULTS.ONGOING
+          ? 'Your last game has finished. Set up the next one.'
+          : practice
+            ? 'Practice has no clock. Pick a side and start learning with move-by-move coaching.'
+            : 'Choose a mode, side and pace. Your game is saved automatically.';
+    }
+    if (this.elements.newGameCancel) {
+      this.elements.newGameCancel.textContent = inProgress ? 'Keep playing' : 'Cancel';
+    }
+    if (this.elements.startGameLabel) {
+      this.elements.startGameLabel.textContent = inProgress
+        ? 'Start new game'
+        : practice
+          ? 'Start practice'
+          : 'Start game';
+    }
   }
 
   syncNewGameForm() {
@@ -498,7 +554,12 @@ export class GambitApp {
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', active ? 'true' : 'false');
     }
-    this.elements.aiSetup.classList.toggle('is-hidden', draft.mode !== 'ai');
+    const practice = draft.mode === 'practice';
+    this.elements.aiSetup.classList.toggle('is-hidden', draft.mode === 'local');
+    this.elements.levelGroup?.classList.toggle('is-hidden', practice);
+    this.elements.timeGroup?.classList.toggle('is-hidden', practice);
+    this.elements.practiceNote?.classList.toggle('is-hidden', !practice);
+    this.updateNewGameCopy();
   }
 
   handleSegment(segment) {
@@ -510,7 +571,15 @@ export class GambitApp {
       button.classList.toggle('is-active', button === segment);
     }
     if (name === 'mode') {
+      const previous = this.newGameDraft.mode;
       this.newGameDraft.mode = value;
+      if (value === 'practice') {
+        this.newGameDraft.level = 'beginner';
+        this.newGameDraft.timeControl = 'none';
+      } else if (previous === 'practice') {
+        this.newGameDraft.level = 'intermediate';
+        this.newGameDraft.timeControl = '10+0';
+      }
       this.syncNewGameForm();
     } else if (name === 'side') {
       this.newGameDraft.side = value;
@@ -522,14 +591,141 @@ export class GambitApp {
     }
   }
 
+  persistGame() {
+    if (!this.game) return;
+    const clock = this.clock;
+    saveGame({
+      startedAt: this.gameStartedAt,
+      config: { ...this.config },
+      startFen: this.game.startFen,
+      moves: this.game.history.map((entry) => entry.san),
+      result: this.game.result,
+      termination: this.game.termination,
+      clock: {
+        base: clock.base,
+        increment: clock.increment,
+        remaining: { ...clock.remaining },
+        active: clock.active,
+        started: clock.started,
+        enabled: clock.enabled,
+        flagged: clock.flagged,
+      },
+      flipped: this.flipped,
+      cursorSq: this.cursorSq,
+    });
+    this.lastPersistAt = Date.now();
+  }
+
+  restoreGame() {
+    const saved = loadSavedGame();
+    if (!saved) return false;
+    if (!saved.config || !Array.isArray(saved.moves)) {
+      clearSavedGame();
+      return false;
+    }
+
+    let game;
+    try {
+      game = new Game(saved.startFen || START_FEN);
+      for (const san of saved.moves) game.makeSan(san);
+      if (saved.result && saved.result !== RESULTS.ONGOING) {
+        game.finish(saved.result, saved.termination || 'game over');
+      }
+    } catch {
+      clearSavedGame();
+      return false;
+    }
+
+    const config = saved.config;
+    const side = config.humanColor === 'b' ? 'b' : 'w';
+    const timeControl = TIME_CONTROLS.find((item) => item.id === config.timeControl) || TIME_CONTROLS[3];
+    const mode = config.mode === 'local' ? 'local' : config.mode === 'practice' ? 'practice' : 'ai';
+    this.config = {
+      mode,
+      humanColor: side,
+      level: mode === 'practice' ? 'beginner' : config.level || 'intermediate',
+      timeControl: mode === 'practice' ? 'none' : timeControl.id,
+    };
+    this.settings.mode = this.config.mode;
+    this.settings.side = side;
+    this.settings.level = this.config.level;
+    this.settings.timeControl = this.config.timeControl;
+    saveSettings(this.settings);
+
+    this.game = game;
+    this.viewPly = null;
+    this.selectedSq = -1;
+    this.legalForSelected = [];
+    this.hintMove = null;
+    this.aiThinking = false;
+    this.analysis = null;
+    this.analysisEnabled = this.settings.autoAnalyze;
+    this.gameStartedAt = Number(saved.startedAt) || Date.now();
+    this.flipped = saved.flipped === true;
+    this.boardView.setFlipped(this.flipped);
+    this.cursorSq = Number.isInteger(saved.cursorSq)
+      ? clamp(saved.cursorSq, 0, 63)
+      : this.config.mode !== 'local' && side === 'b'
+        ? 4
+        : 60;
+    this.newGameDraft = {
+      mode: this.config.mode,
+      side,
+      level: this.config.level,
+      timeControl: this.config.timeControl,
+    };
+
+    const savedClock = saved.clock || {};
+    const base = Number.isFinite(savedClock.base) ? Math.max(0, savedClock.base) : timeControl.base;
+    const increment = Number.isFinite(savedClock.increment) ? Math.max(0, savedClock.increment) : timeControl.inc;
+    this.clock.configure(base, increment);
+    const remaining = savedClock.remaining || {};
+    this.clock.remaining = {
+      w: Number.isFinite(remaining.w) ? Math.max(0, remaining.w) : base,
+      b: Number.isFinite(remaining.b) ? Math.max(0, remaining.b) : base,
+    };
+    this.clock.enabled = base > 0 && savedClock.enabled !== false;
+    this.clock.active = savedClock.active === 'b' ? 'b' : 'w';
+    this.clock.started = this.clock.enabled && savedClock.started === true;
+    this.clock.flagged = this.clock.enabled && savedClock.flagged === true;
+    this.clock.emit();
+
+    if (this.elements.gameOverDialog.open) this.elements.gameOverDialog.close();
+    this.updatePlayerMeta();
+    this.updateAnalysisToggle();
+    this.resetAnalysisUi();
+    this.setEngineState(this.engine.available ? 'ready' : 'offline');
+    this.renderAll({ animate: false });
+    if (this.config.mode === 'practice') this.switchTab('coach');
+
+    if (saved.moves.length) {
+      clearToasts();
+      toast(`Resumed your game · ${saved.moves.length} ${saved.moves.length === 1 ? 'move' : 'moves'}`, {
+        type: 'info',
+      });
+      this.announce('Resumed your saved game.');
+    }
+
+    if (this.game.result === RESULTS.ONGOING) {
+      if (this.clock.enabled && this.clock.started && !this.clock.flagged) this.clock.resume();
+      if (this.settings.autoAnalyze) this.scheduleAnalysis(500);
+      this.maybeTriggerAI();
+    } else {
+      this.clock.stop();
+    }
+    return true;
+  }
+
   startNewGame(config, { silent = false } = {}) {
     let side = config.humanColor ?? config.side ?? 'w';
     if (side === 'random') side = Math.random() < 0.5 ? 'w' : 'b';
+    const mode = config.mode === 'local' ? 'local' : config.mode === 'practice' ? 'practice' : 'ai';
+    const practice = mode === 'practice';
     this.config = {
-      mode: config.mode === 'local' ? 'local' : 'ai',
+      mode,
       humanColor: side === 'b' ? 'b' : 'w',
-      level: config.level || 'intermediate',
-      timeControl: config.timeControl || '10+0',
+      level: practice ? 'beginner' : config.level || 'intermediate',
+      timeControl: practice ? 'none' : config.timeControl || '10+0',
     };
     this.settings.mode = this.config.mode;
     this.settings.side = side;
@@ -549,8 +745,8 @@ export class GambitApp {
     this.analysis = null;
     this.analysisEnabled = this.settings.autoAnalyze;
     this.gameStartedAt = Date.now();
-    this.cursorSq = this.config.mode === 'ai' && this.config.humanColor === 'b' ? 4 : 60;
-    this.flipped = this.config.mode === 'ai' && this.config.humanColor === 'b';
+    this.cursorSq = this.config.mode !== 'local' && this.config.humanColor === 'b' ? 4 : 60;
+    this.flipped = this.config.mode !== 'local' && this.config.humanColor === 'b';
     this.boardView.setFlipped(this.flipped);
 
     if (this.elements.gameOverDialog.open) this.elements.gameOverDialog.close();
@@ -566,40 +762,51 @@ export class GambitApp {
     this.renderAll({ animate: false });
 
     if (!silent) {
+      clearToasts();
       const description =
         this.config.mode === 'ai'
           ? `You are ${this.config.humanColor === 'w' ? 'White' : 'Black'} vs ${LEVELS[this.config.level].label}`
-          : 'Two players · local game';
+          : this.config.mode === 'practice'
+            ? 'Practice · no clock, with move-by-move coaching'
+            : 'Two players · local game';
       toast(`New game · ${description}`, { type: 'success' });
     }
     this.announce(
       `New game. ${
-        this.config.mode === 'ai'
-          ? `You are ${this.config.humanColor === 'w' ? 'White' : 'Black'}.`
-          : 'Two players.'
+        this.config.mode === 'practice'
+          ? 'Practice mode. No clock. The coach explains each move.'
+          : this.config.mode === 'ai'
+            ? `You are ${this.config.humanColor === 'w' ? 'White' : 'Black'}.`
+            : 'Two players.'
       }`,
     );
+    if (this.config.mode === 'practice') this.switchTab('coach');
     if (this.settings.autoAnalyze) this.scheduleAnalysis(500);
+    this.persistGame();
     this.maybeTriggerAI();
   }
 
   updatePlayerMeta() {
-    const isAI = this.config.mode === 'ai';
+    const isAI = this.config.mode !== 'local';
+    const practice = this.config.mode === 'practice';
     const human = this.config.humanColor;
     const level = LEVELS[this.config.level];
     const whiteEngine = isAI && human === 'b';
     const blackEngine = isAI && human === 'w';
-    this.elements.whiteName.textContent = whiteEngine ? 'Gambit Engine' : isAI ? 'You' : 'Player 1';
-    this.elements.blackName.textContent = blackEngine ? 'Gambit Engine' : isAI ? 'You' : 'Player 2';
+    const engineName = practice ? 'Gambit Coach' : 'Gambit Engine';
+    const engineSub = practice ? 'Beginner · Guide' : `${level.label} · ${level.rating}`;
+    const humanSub = practice ? 'Learning · No clock' : 'Human';
+    this.elements.whiteName.textContent = whiteEngine ? engineName : isAI ? 'You' : 'Player 1';
+    this.elements.blackName.textContent = blackEngine ? engineName : isAI ? 'You' : 'Player 2';
     this.elements.whiteSub.textContent = whiteEngine
-      ? `${level.label} · ${level.rating}`
+      ? engineSub
       : isAI
-        ? 'White · Human'
+        ? `White · ${humanSub}`
         : 'White';
     this.elements.blackSub.textContent = blackEngine
-      ? `${level.label} · ${level.rating}`
+      ? engineSub
       : isAI
-        ? 'Black · Human'
+        ? `Black · ${humanSub}`
         : 'Black';
     this.elements.whiteAvatar.innerHTML = `<svg class="icon"><use href="#i-${whiteEngine ? 'robot' : 'user'}"></use></svg>`;
     this.elements.blackAvatar.innerHTML = `<svg class="icon"><use href="#i-${blackEngine ? 'robot' : 'user'}"></use></svg>`;
@@ -633,6 +840,55 @@ export class GambitApp {
     return this.game.turn === this.humanSide;
   }
 
+  renderCoach() {
+    if (!this.elements.coachTitle) return;
+    const practice = this.config.mode === 'practice';
+    const length = this.game.history.length;
+    const viewing = this.viewPly === null ? length : this.viewPly;
+    this.elements.coachBadge.textContent = practice ? 'Practice' : 'Guide';
+    this.elements.coachCount.textContent = `${length} ${length === 1 ? 'move' : 'moves'}`;
+    this.elements.coachReview?.classList.toggle('is-hidden', viewing === length);
+
+    if (!viewing) {
+      const welcome = welcomeCoach(practice);
+      this.elements.coachTitle.textContent = welcome.title;
+      this.elements.coachBody.textContent = welcome.body;
+      this.elements.coachTip.textContent = welcome.tip;
+    } else {
+      const entry = this.game.history[viewing - 1];
+      const info = describeMove(entry, Math.ceil(viewing / 2));
+      this.elements.coachTitle.textContent = `${coachNotation(entry, viewing - 1)} · ${info.idea}`;
+      this.elements.coachBody.textContent = info.body;
+      this.elements.coachTip.textContent = info.tip;
+    }
+
+    this.elements.coachNotes.innerHTML =
+      this.game.history
+        .map((entry, index) => {
+          const info = describeMove(entry, Math.ceil((index + 1) / 2));
+          const current = index + 1 === viewing;
+          return `<button type="button" class="coach-note${current ? ' is-current' : ''}" data-coach-ply="${
+            index + 1
+          }"${current ? ' aria-current="step"' : ''}><span class="coach-note-san">${entry.san}</span><span class="coach-note-idea">${info.idea}</span></button>`;
+        })
+        .join('') ||
+      `<p class="coach-empty">${
+        practice
+          ? 'Your move notes will appear here. Start with a central pawn and the coach will explain the idea.'
+          : 'Move notes will appear here after the first move.'
+      }</p>`;
+
+    requestAnimationFrame(() => {
+      const notes = this.elements.coachNotes;
+      const current = notes.querySelector('.is-current');
+      if (!current) return;
+      const top = current.offsetTop - notes.offsetTop;
+      if (top < notes.scrollTop || top + current.offsetHeight > notes.scrollTop + notes.clientHeight) {
+        notes.scrollTop = Math.max(0, top - 6);
+      }
+    });
+  }
+
   renderAll({ animate = true } = {}) {
     this.renderBoard({ animate });
     this.renderMoveList();
@@ -641,6 +897,7 @@ export class GambitApp {
     this.updateNav();
     this.updateClocks();
     this.updateReviewBanner();
+    this.renderCoach();
   }
 
   renderBoard({ animate = true } = {}) {
@@ -771,7 +1028,7 @@ export class GambitApp {
       this.elements.statusOrb.classList.add('is-over');
       this.elements.statusTag.textContent = 'Final';
     } else if (this.aiThinking) {
-      this.elements.statusTitle.textContent = 'Engine is thinking';
+      this.elements.statusTitle.textContent = this.config.mode === 'practice' ? 'Coach is thinking' : 'Engine is thinking';
       this.elements.statusSub.textContent = `${level.label}${this.aiInfoDepth ? ` · depth ${this.aiInfoDepth}` : ''}`;
       this.elements.statusOrb.classList.add('is-thinking');
       this.elements.statusTag.classList.add('is-live');
@@ -779,10 +1036,12 @@ export class GambitApp {
     } else {
       const check = this.game.position.inCheck(turn);
       const title =
-        this.config.mode === 'ai'
+        this.config.mode !== 'local'
           ? turn === this.humanSide
             ? 'Your move'
-            : 'Engine to move'
+            : this.config.mode === 'practice'
+              ? 'Coach to move'
+              : 'Engine to move'
           : `${turnName} to move`;
       this.elements.statusTitle.textContent = check ? `${turnName} is in check` : title;
       const opening = detectOpening(this.game.history);
@@ -826,19 +1085,25 @@ export class GambitApp {
       document.querySelector('[data-player="w"]').classList.remove('is-active');
       document.querySelector('[data-player="b"]').classList.remove('is-active');
     }
+    if (this.game && snapshot.running && Date.now() - this.lastPersistAt > 5000) this.persistGame();
   }
 
   updateEnginePill(state, info) {
     if (!this.elements.enginePill) return;
+    const coach = this.config?.mode === 'practice';
     this.elements.enginePill.classList.remove('is-thinking', 'is-offline');
     if (state === 'thinking') {
       this.elements.enginePill.classList.add('is-thinking');
-      this.elements.enginePillText.textContent = info?.depth ? `Thinking · depth ${info.depth}` : 'Thinking…';
+      this.elements.enginePillText.textContent = info?.depth
+        ? `${coach ? 'Coach' : 'Thinking'} · depth ${info.depth}`
+        : coach
+          ? 'Coach thinking…'
+          : 'Thinking…';
     } else if (state === 'offline') {
       this.elements.enginePill.classList.add('is-offline');
-      this.elements.enginePillText.textContent = 'Engine offline';
+      this.elements.enginePillText.textContent = coach ? 'Coach offline' : 'Engine offline';
     } else {
-      this.elements.enginePillText.textContent = 'Engine ready';
+      this.elements.enginePillText.textContent = coach ? 'Coach ready' : 'Engine ready';
     }
   }
 
@@ -940,6 +1205,8 @@ export class GambitApp {
     this.hintMove = null;
     this.cursorSq = moveTo(move);
     this.renderAll({ animate: true });
+    this.persistGame();
+    if (this.config.mode === 'practice') this.switchTab('coach');
 
     if (this.game.result !== RESULTS.ONGOING) {
       this.sound.play('gameEnd');
@@ -968,7 +1235,7 @@ export class GambitApp {
   }
 
   maybeTriggerAI() {
-    if (this.config.mode !== 'ai') return;
+    if (this.config.mode === 'local') return;
     if (this.game.result !== RESULTS.ONGOING) return;
     if (this.game.turn === this.humanSide) return;
     if (this.viewPly !== null || this.dialogOpen || this.aiThinking) return;
@@ -1161,6 +1428,7 @@ export class GambitApp {
     this.clock.stop();
     this.updateEnginePill('ready');
     this.renderAll({ animate: true });
+    this.persistGame();
     this.sound.play('gameEnd');
     const view = this.resultView();
     this.announce(`${view.title}. ${view.subtitle}.`);
@@ -1181,11 +1449,11 @@ export class GambitApp {
       const label = reason.charAt(0).toUpperCase() + reason.slice(1);
       return { eyebrow: 'Drawn game', title: 'Draw', subtitle: label, icon: 'i-board' };
     }
-    if (this.config.mode === 'ai') {
+    if (this.config.mode !== 'local') {
       const humanWon = winner === this.config.humanColor;
       return {
         eyebrow: humanWon ? 'Victory' : 'Defeat',
-        title: humanWon ? 'You win' : 'Engine wins',
+        title: humanWon ? 'You win' : this.config.mode === 'practice' ? 'Coach wins' : 'Engine wins',
         subtitle: `by ${reason}`,
         icon: humanWon ? 'i-trophy' : 'i-flag',
       };
@@ -1227,7 +1495,7 @@ export class GambitApp {
     if (this.elements.gameOverDialog.open) this.elements.gameOverDialog.close();
     this.clock.pause();
     this.game.undo();
-    if (this.config.mode === 'ai' && this.game.history.length && this.game.turn !== this.humanSide) {
+    if (this.config.mode !== 'local' && this.game.history.length && this.game.turn !== this.humanSide) {
       this.game.undo();
     }
     this.viewPly = null;
@@ -1242,6 +1510,8 @@ export class GambitApp {
     this.sound.play('move');
     toast('Move undone', { type: 'info' });
     this.announce('Move undone.');
+    this.persistGame();
+    if (this.config.mode === 'practice') this.switchTab('coach');
     this.maybeTriggerAI();
     this.scheduleAnalysis(200);
   }
@@ -1256,7 +1526,7 @@ export class GambitApp {
       danger: true,
     });
     if (!confirmed) return;
-    const loser = this.config.mode === 'ai' ? this.config.humanColor : this.game.turn === WHITE ? 'w' : 'b';
+    const loser = this.config.mode !== 'local' ? this.config.humanColor : this.game.turn === WHITE ? 'w' : 'b';
     const result = loser === 'w' ? RESULTS.BLACK_WIN : RESULTS.WHITE_WIN;
     this.game.finish(result, 'resignation');
     this.handleGameOver();
@@ -1281,6 +1551,7 @@ export class GambitApp {
       this.scheduleAnalysis(200);
     } else {
       this.clock.pause();
+      this.persistGame();
       this.scheduleAnalysis(200);
     }
     this.renderAll({ animate: false });
@@ -1315,6 +1586,7 @@ export class GambitApp {
   handleDialogOpen() {
     this.dialogOpen = true;
     this.clock.pause();
+    this.persistGame();
     if (this.aiThinking) {
       this.aiGeneration++;
       this.aiThinking = false;
@@ -1386,6 +1658,7 @@ export class GambitApp {
       this.resetAnalysisUi();
       this.elements.importDialog.close();
       this.renderAll({ animate: false });
+      this.persistGame();
       this.sound.play('notify');
       toast('Position loaded', { type: 'success' });
       this.announce('Position loaded.');

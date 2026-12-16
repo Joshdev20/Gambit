@@ -6,6 +6,7 @@ const ICONS = { info: 'i-sparkles', success: 'i-check', error: 'i-x' };
 export function toast(message, { type = 'info', duration = 3200 } = {}) {
   const stack = document.getElementById('toastStack');
   if (!stack) return;
+  while (stack.children.length >= 3) stack.firstElementChild.remove();
   const el = document.createElement('div');
   el.className = `toast is-${type}`;
   el.innerHTML = `<svg class="icon"><use href="#${ICONS[type] || ICONS.info}"></use></svg><span></span>`;
@@ -15,6 +16,10 @@ export function toast(message, { type = 'info', duration = 3200 } = {}) {
     el.classList.add('is-leaving');
     setTimeout(() => el.remove(), 220);
   }, duration);
+}
+
+export function clearToasts() {
+  document.getElementById('toastStack')?.replaceChildren();
 }
 
 export function askPromotion(color) {

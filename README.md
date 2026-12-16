@@ -1,6 +1,6 @@
 # Gambit
 
-**Chess, refined.** A premium, offline-first chess app with a built-in engine, tournament clocks, live analysis, and full PGN support. No accounts, no backend, no network calls.
+**Chess, refined.** A premium, offline-first chess app with a built-in engine, tournament clocks, live analysis, full PGN support, and a guided practice mode that teaches the game move by move. No accounts, no backend, no network calls.
 
 ![Version](https://img.shields.io/badge/version-2.0.0-c8a15a)
 ![Offline](https://img.shields.io/badge/offline-first-2f7d5b)
@@ -8,12 +8,14 @@
 
 ## Highlights
 
+- **Practice mode** — the default first-run experience. No clock, a gentle opponent, a move-by-move coach in plain English, and a compact guide to how each piece moves. Players can learn the basics before moving on to computer or two-player games.
 - **Built-in engine** — negamax with alpha-beta pruning, iterative deepening, quiescence search, transposition tables, killer/history move ordering, and a tapered evaluation (material, pawn structure, king safety, mobility).
 - **Five strength levels** — Beginner (600) through Master (2250), each with its own depth, time budget, randomness, and blunder profile. An opening book keeps the first moves human.
 - **Tournament clocks** — bullet, blitz, rapid, and classical presets with increment, low-time warnings, timeout detection, and pause/resume across dialogs, reviews, and tab switches.
 - **Live analysis** — evaluation bar, score, depth, nodes, speed, and principal variation, streamed from a Web Worker so the interface never blocks.
 - **PGN and FEN** — paste a game or position, load a `.pgn` file, copy the current FEN, and export a standards-compliant PGN with headers.
 - **Game review** — step through the move list with buttons or keyboard, jump to any ply, and return to the live position.
+- **Autosave and resume** — the current game, clocks, move history, settings, and practice progress are saved locally, so a refresh or accidental close does not lose the game.
 - **Polished interaction** — drag or tap to move, legal-move hints, last-move and check highlights, captured-material trays, promotion picker, sounds, and smooth piece animation.
 - **Four board finishes, light/dark/system themes, responsive layouts** from 320 px phones to wide desktops.
 - **Accessible by default** — ARIA chess grid, screen-reader announcements, full keyboard play, visible focus states, reduced-motion support, and AA-conscious contrast.
@@ -47,13 +49,14 @@ npm test
 | --- | --- | --- |
 | Select or move | Click a piece, then a destination; or drag | Arrow keys move the board cursor, `Enter` / `Space` selects and moves |
 | New game | **New game** | `N` |
+| Learn the game | Choose **Practice** in the new-game dialog | — |
 | Flip board | **Flip** | `F` |
 | Undo | **Undo** | `U` |
 | Hint | **Hint** | `H` |
 | Toggle analysis | **Analyze** | `A` |
 | Browse history | Move-list buttons or arrows | `←` / `→`, `Home` / `End` |
 
-Open **Settings** to switch theme, board finish, coordinates, legal-move hints, sound, auto-analysis, and animations. Preferences persist in `localStorage`.
+Practice starts with no clock and opens the **Coach** panel automatically. The coach explains every move, and **How the pieces move** is always one click away. Open **Settings** to switch theme, board finish, coordinates, legal-move hints, sound, auto-analysis, and animations. Preferences persist in `localStorage`.
 
 ## Architecture
 
@@ -77,10 +80,11 @@ src/
 │   ├── board-view.js  Board rendering, drag/drop, arrows, animation
 │   ├── clock.js       Clock state machine
 │   ├── engine-client.js  Worker RPC with request generations
+│   ├── coach.js       Beginner-friendly move explanations and move notes
 │   ├── overlays.js    Toasts, dialogs, promotion, material balance
 │   ├── pieces.js      SVG sprite loader
 │   ├── sound.js       Web Audio cues
-│   └── storage.js     Versioned settings persistence
+│   └── storage.js     Versioned settings and saved-game persistence
 ├── styles/            Tokens, layout, board, sidebar, dialogs, responsive
 └── main.js            Boot, fonts, service worker registration
 ```
@@ -95,7 +99,7 @@ The rules engine is UI-agnostic and covered by perft and rules tests. The AI run
 - Castling, en passant, promotion, check, checkmate, stalemate, repetition, and fifty-move rules.
 - SAN generation and parsing, including disambiguation, captures, checks, and mate suffixes.
 
-The production build is also verified for offline reload: the service worker precaches the app shell, hashed bundles, and font files, and the board renders with the network disabled.
+Browser smoke checks cover the practice flow, coach notes, AI and two-player modes, clock restoration, mobile layout, and offline reload. The service worker precaches the app shell, hashed bundles, and font files, and the board renders with the network disabled.
 
 ## Browser support
 

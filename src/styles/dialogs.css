@@ -72,6 +72,17 @@
   line-height: 1.05;
 }
 
+.dialog-note {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
 .dialog-footer {
   display: flex;
   align-items: center;
@@ -583,4 +594,37 @@
 
 @keyframes toast-out {
   to { opacity: 0; transform: translateY(6px) scale(0.98); }
+}
+
+.field-group.is-hidden,
+.practice-note.is-hidden {
+  display: none;
+}
+
+.practice-note {
+  display: flex;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+
+.practice-note .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  color: var(--accent);
+}
+
+.practice-note p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.practice-note strong {
+  color: var(--text);
 }

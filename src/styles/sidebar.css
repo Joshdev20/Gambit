@@ -638,3 +638,234 @@ kbd {
   margin-top: 10px;
   flex: none;
 }
+
+.coach-card {
+  flex: none;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.coach-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.coach-badge {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+
+.coach-card h3 {
+  margin: 9px 0 0;
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.coach-body {
+  margin: 8px 0 12px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.coach-tip {
+  display: flex;
+  gap: 9px;
+  padding: 10px 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(139, 164, 255, 0.07);
+}
+
+.coach-tip .icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+  color: var(--accent);
+}
+
+.coach-tip p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.coach-notes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: 10px;
+  padding: 14px 2px 8px;
+}
+
+.coach-count {
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.coach-notes {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+:root[data-theme='light'] .coach-notes {
+  background: rgba(20, 25, 40, 0.025);
+}
+
+.coach-note {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 9px;
+  border-radius: 8px;
+  text-align: left;
+  transition: background var(--speed);
+}
+
+.coach-note:hover {
+  background: var(--surface);
+}
+
+.coach-note.is-current {
+  background: var(--accent-soft);
+}
+
+.coach-note-san {
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}
+
+.coach-note-idea {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coach-empty {
+  padding: 14px;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.coach-basics {
+  flex: none;
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.coach-basics summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  list-style: none;
+}
+
+.coach-basics summary::-webkit-details-marker {
+  display: none;
+}
+
+.coach-basics summary .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--text-3);
+}
+
+.coach-basics summary::after {
+  content: '+';
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.coach-basics[open] summary::after {
+  content: '−';
+}
+
+.coach-basics dl {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0 12px 10px;
+}
+
+.coach-basics dl > div {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.coach-basics dt {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.coach-basics dd {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.coach-basics-goal {
+  margin: 0;
+  padding: 9px 12px 11px;
+  border-top: 1px solid var(--border);
+  color: var(--accent);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.coach-review {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: none;
+  margin-top: 10px;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--text-2);
+  font-size: 11.5px;
+}
+
+.coach-review.is-hidden {
+  display: none;
+}

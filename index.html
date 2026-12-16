@@ -61,7 +61,7 @@
         </a>
         <div class="header-actions">
           <span class="engine-pill" id="enginePill"><span class="engine-dot"></span><span id="enginePillText">Engine ready</span></span>
-          <button class="btn btn-ghost header-new" data-action="new-game">
+          <button class="btn btn-ghost header-new" data-action="new-game" aria-label="New game">
             <svg class="icon"><use href="#i-plus"></use></svg><span>New game</span>
           </button>
           <button class="icon-btn" data-action="settings" aria-label="Settings" title="Settings">
@@ -141,6 +141,9 @@
             <button class="tab" role="tab" aria-selected="false" data-tab="analysis">
               <svg class="icon"><use href="#i-chart"></use></svg><span>Analysis</span>
             </button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="coach">
+              <svg class="icon"><use href="#i-bulb"></use></svg><span>Coach</span>
+            </button>
           </div>
           <div class="tab-panels">
             <section class="tab-panel is-active" data-panel="moves">
@@ -210,6 +213,41 @@
                 <p>Analysis runs entirely on your device in a Web Worker. Nothing is uploaded.</p>
               </div>
             </section>
+            <section class="tab-panel" data-panel="coach">
+              <div class="coach-card">
+                <div class="coach-head">
+                  <span class="eyebrow">Move coach</span>
+                  <span class="coach-badge" id="coachBadge">Guide</span>
+                </div>
+                <h3 id="coachTitle">Move coach</h3>
+                <p class="coach-body" id="coachBody">Select a move to see a beginner-friendly explanation.</p>
+                <div class="coach-tip">
+                  <svg class="icon"><use href="#i-bulb"></use></svg>
+                  <p id="coachTip">Start with a central pawn, then develop your knights and bishops.</p>
+                </div>
+              </div>
+              <div class="coach-review is-hidden" id="coachReview">
+                <span>Reviewing an earlier move</span>
+                <button type="button" class="link-btn" id="coachBackToLive">Back to live</button>
+              </div>
+              <details class="coach-basics">
+                <summary><svg class="icon"><use href="#i-board"></use></svg><span>How the pieces move</span></summary>
+                <dl>
+                  <div><dt>Pawn</dt><dd>One square forward; two from its starting square. Captures diagonally.</dd></div>
+                  <div><dt>Knight</dt><dd>Jumps in an L-shape. The only piece that can jump over others.</dd></div>
+                  <div><dt>Bishop</dt><dd>Any distance diagonally.</dd></div>
+                  <div><dt>Rook</dt><dd>Any distance in a straight line.</dd></div>
+                  <div><dt>Queen</dt><dd>Combines the rook and bishop.</dd></div>
+                  <div><dt>King</dt><dd>One square in any direction. Keep him safe and castle early.</dd></div>
+                </dl>
+                <p class="coach-basics-goal">Goal: attack the enemy king so it cannot escape — checkmate.</p>
+              </details>
+              <div class="coach-notes-head">
+                <span class="eyebrow">Move notes</span>
+                <span class="coach-count" id="coachCount">0 moves</span>
+              </div>
+              <div class="coach-notes" id="coachNotes"></div>
+            </section>
           </div>
           <footer class="sidebar-footer">
             <svg class="icon"><use href="#i-keyboard"></use></svg>
@@ -220,11 +258,6 @@
           </footer>
         </aside>
       </main>
-      <footer class="app-footer">
-        <span>Built for the love of the game.</span>
-        <span class="footer-sep"></span>
-        <span>Offline-first · No account required</span>
-      </footer>
     </div>
 
     <dialog class="dialog dialog--wide" id="newGameDialog" aria-labelledby="newGameTitle">
@@ -236,10 +269,12 @@
           </div>
           <button class="icon-btn" value="cancel" formnovalidate aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button>
         </header>
+        <p class="dialog-note" id="newGameNote">Choose a mode, side and pace. Your game is saved automatically.</p>
         <div class="field-group">
           <span class="field-label">Mode</span>
           <div class="segmented" data-segmented="mode">
-            <button type="button" class="segment is-active" data-value="ai">vs Computer</button>
+            <button type="button" class="segment is-active" data-value="practice">Practice</button>
+            <button type="button" class="segment" data-value="ai">vs Computer</button>
             <button type="button" class="segment" data-value="local">Two players</button>
           </div>
         </div>
@@ -252,19 +287,23 @@
               <button type="button" class="segment" data-value="random">Random</button>
             </div>
           </div>
-          <div class="field-group">
+          <div class="field-group" id="levelGroup">
             <span class="field-label">Engine strength</span>
             <div class="level-grid" id="levelGrid"></div>
           </div>
         </div>
-        <div class="field-group">
+        <div class="field-group" id="timeGroup">
           <span class="field-label">Time control</span>
           <div class="time-grid" id="timeGrid"></div>
         </div>
+        <div class="practice-note is-hidden" id="practiceNote">
+          <svg class="icon"><use href="#i-bulb"></use></svg>
+          <p><strong>Practice mode.</strong> No clock, a gentle opponent, and a coach that explains every move in plain English.</p>
+        </div>
         <footer class="dialog-footer">
-          <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+          <button type="button" class="btn btn-ghost" data-close id="newGameCancel">Cancel</button>
           <button type="submit" class="btn btn-primary" id="startGameBtn">
-            <svg class="icon"><use href="#i-check"></use></svg><span>Start game</span>
+            <svg class="icon"><use href="#i-check"></use></svg><span id="startGameLabel">Start game</span>
           </button>
         </footer>
       </form>
