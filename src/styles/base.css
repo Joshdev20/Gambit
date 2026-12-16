@@ -77,7 +77,8 @@ svg {
   overflow: hidden;
 }
 
-.hidden {
+.hidden,
+.is-hidden {
   display: none !important;
 }
 

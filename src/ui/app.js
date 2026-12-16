@@ -176,6 +176,8 @@ export class GambitApp {
     });
 
     this.game = new Game();
+    this.screen = 'welcome';
+    this.hasSavedGame = false;
     this.config = {
       mode: this.settings.mode,
       humanColor: 'w',
@@ -208,22 +210,21 @@ export class GambitApp {
     this.buildDialogOptions();
     this.bindEvents();
     this.applySettings();
-    if (!this.restoreGame()) {
-      this.startNewGame(
-        {
-          mode: this.settings.mode,
-          side: this.settings.side,
-          level: this.settings.level,
-          timeControl: this.settings.timeControl,
-        },
-        { silent: true },
-      );
-    }
+    if (this.restoreGame({ defer: true })) this.hasSavedGame = true;
+    this.showWelcome({ persist: false });
   }
 
   collectElements() {
     const id = (value) => document.getElementById(value);
     return {
+      app: id('app'),
+      welcomeView: id('welcomeView'),
+      gameView: id('gameView'),
+      continueCard: id('continueCard'),
+      continueTitle: id('continueTitle'),
+      continueMeta: id('continueMeta'),
+      continueAction: id('continueAction'),
+      headerNewLabel: id('headerNewLabel'),
       board: id('board'),
       boardSquares: id('boardSquares'),
       boardPieces: id('boardPieces'),
@@ -494,15 +495,81 @@ export class GambitApp {
     }
   }
 
-  openNewGameDialog() {
+
+  updateViewChrome() {
+    const welcome = this.screen === 'welcome';
+    if (this.elements.app) this.elements.app.dataset.view = this.screen;
+    this.elements.welcomeView?.classList.toggle('is-hidden', !welcome);
+    this.elements.gameView?.classList.toggle('is-hidden', welcome);
+    if (this.elements.headerNewLabel) this.elements.headerNewLabel.textContent = welcome ? 'Play' : 'New game';
+    const newGameButton = document.querySelector('[data-action="new-game"]');
+    if (newGameButton) newGameButton.setAttribute('aria-label', welcome ? 'Play a game' : 'New game');
+  }
+
+  showWelcome({ persist = true } = {}) {
+    if (persist && this.hasSavedGame) this.persistGame();
+    this.screen = 'welcome';
+    this.aiGeneration++;
+    this.aiThinking = false;
+    this.clock.pause();
+    this.updateViewChrome();
+    this.updateWelcome();
+    this.updateEnginePill('ready');
+    window.scrollTo(0, 0);
+  }
+
+  showGame({ render = true, resume = true } = {}) {
+    const wasWelcome = this.screen !== 'game';
+    this.screen = 'game';
+    this.updateViewChrome();
+    window.scrollTo(0, 0);
+    if (render) this.renderAll({ animate: false });
+    if (!resume) return;
+    if (this.game.result === RESULTS.ONGOING) {
+      if (this.clock.enabled && this.clock.started && !this.clock.flagged) this.clock.resume();
+      if (this.settings.autoAnalyze) this.scheduleAnalysis(300);
+      this.maybeTriggerAI();
+    }
+    if (wasWelcome && this.hasSavedGame) {
+      toast('Back at the board. Your game is ready.', { type: 'success' });
+    }
+  }
+
+  updateWelcome() {
+    if (!this.elements.continueCard) return;
+    const history = this.game?.history ?? [];
+    const show = this.hasSavedGame && history.length > 0;
+    this.elements.continueCard.classList.toggle('is-hidden', !show);
+    if (!show) return;
+    const over = this.game.result !== RESULTS.ONGOING;
+    const modeLabel =
+      this.config.mode === 'practice' ? 'Practice' : this.config.mode === 'ai' ? 'Vs Computer' : 'Two Players';
+    const moves = Math.ceil(history.length / 2);
+    const opening = detectOpening(history);
+    this.elements.continueTitle.textContent = over ? 'Review your last game' : `Continue ${modeLabel}`;
+    this.elements.continueMeta.textContent = `${moves} move${moves === 1 ? '' : 's'}${
+      opening ? ` · ${opening}` : ''
+    }`;
+    if (this.elements.continueAction) {
+      this.elements.continueAction.innerHTML = `${over ? 'Review' : 'Resume'} <svg class="icon"><use href="#i-chevron-right"></use></svg>`;
+    }
+  }
+
+  openNewGameDialog(mode = null) {
+    const requested = mode || this.config.mode;
     this.newGameDraft = {
-      mode: this.config.mode,
-      side: this.config.mode !== 'local' ? this.config.humanColor : 'w',
+      mode: requested,
+      side: requested !== 'local' ? this.config.humanColor : 'w',
       level: this.config.level,
       timeControl: this.config.timeControl,
     };
-    if (this.newGameDraft.mode === 'practice') {
+    if (requested === 'practice') {
       this.newGameDraft.level = 'beginner';
+      this.newGameDraft.timeControl = 'none';
+    } else if (requested === 'ai') {
+      if (this.newGameDraft.level === 'beginner') this.newGameDraft.level = 'intermediate';
+      if (this.newGameDraft.timeControl === 'none') this.newGameDraft.timeControl = '10+0';
+    } else if (requested === 'local') {
       this.newGameDraft.timeControl = 'none';
     }
     this.syncNewGameForm();
@@ -592,7 +659,7 @@ export class GambitApp {
   }
 
   persistGame() {
-    if (!this.game) return;
+    if (!this.game || !this.hasSavedGame) return;
     const clock = this.clock;
     saveGame({
       startedAt: this.gameStartedAt,
@@ -616,7 +683,7 @@ export class GambitApp {
     this.lastPersistAt = Date.now();
   }
 
-  restoreGame() {
+  restoreGame({ defer = false } = {}) {
     const saved = loadSavedGame();
     if (!saved) return false;
     if (!saved.config || !Array.isArray(saved.moves)) {
@@ -653,6 +720,7 @@ export class GambitApp {
     saveSettings(this.settings);
 
     this.game = game;
+    this.hasSavedGame = true;
     this.viewPly = null;
     this.selectedSq = -1;
     this.legalForSelected = [];
@@ -698,7 +766,7 @@ export class GambitApp {
     this.renderAll({ animate: false });
     if (this.config.mode === 'practice') this.switchTab('coach');
 
-    if (saved.moves.length) {
+    if (!defer && saved.moves.length) {
       clearToasts();
       toast(`Resumed your game · ${saved.moves.length} ${saved.moves.length === 1 ? 'move' : 'moves'}`, {
         type: 'info',
@@ -706,7 +774,9 @@ export class GambitApp {
       this.announce('Resumed your saved game.');
     }
 
-    if (this.game.result === RESULTS.ONGOING) {
+    if (defer) {
+      this.clock.stop();
+    } else if (this.game.result === RESULTS.ONGOING) {
       if (this.clock.enabled && this.clock.started && !this.clock.flagged) this.clock.resume();
       if (this.settings.autoAnalyze) this.scheduleAnalysis(500);
       this.maybeTriggerAI();
@@ -737,6 +807,7 @@ export class GambitApp {
     this.analysisGeneration++;
     this.aiThinking = false;
     this.aiInfoDepth = 0;
+    this.hasSavedGame = true;
     this.game = new Game();
     this.viewPly = null;
     this.selectedSq = -1;
@@ -748,6 +819,7 @@ export class GambitApp {
     this.cursorSq = this.config.mode !== 'local' && this.config.humanColor === 'b' ? 4 : 60;
     this.flipped = this.config.mode !== 'local' && this.config.humanColor === 'b';
     this.boardView.setFlipped(this.flipped);
+    this.showGame({ render: false, resume: false });
 
     if (this.elements.gameOverDialog.open) this.elements.gameOverDialog.close();
 
@@ -834,6 +906,7 @@ export class GambitApp {
   }
 
   isInteractive() {
+    if (this.screen !== 'game') return false;
     if (this.viewPly !== null || this.dialogOpen || this.aiThinking) return false;
     if (this.game.result !== RESULTS.ONGOING) return false;
     if (this.config.mode === 'local') return true;
@@ -1235,6 +1308,7 @@ export class GambitApp {
   }
 
   maybeTriggerAI() {
+    if (this.screen !== 'game') return;
     if (this.config.mode === 'local') return;
     if (this.game.result !== RESULTS.ONGOING) return;
     if (this.game.turn === this.humanSide) return;
@@ -1586,7 +1660,7 @@ export class GambitApp {
   handleDialogOpen() {
     this.dialogOpen = true;
     this.clock.pause();
-    this.persistGame();
+    if (this.hasSavedGame) this.persistGame();
     if (this.aiThinking) {
       this.aiGeneration++;
       this.aiThinking = false;
@@ -1599,6 +1673,7 @@ export class GambitApp {
     this.dialogOpen = Boolean(document.querySelector('dialog[open]'));
     if (this.dialogOpen) return;
     this.renderBoard({ animate: false });
+    if (this.screen !== 'game') return;
     if (this.viewPly === null && this.game.result === RESULTS.ONGOING) this.clock.resume();
     this.maybeTriggerAI();
   }
@@ -1641,8 +1716,10 @@ export class GambitApp {
       this.aiGeneration++;
       this.analysisGeneration++;
       this.aiThinking = false;
+      this.hasSavedGame = true;
       this.game = game;
       this.config = { ...this.config, mode: 'local', timeControl: 'none' };
+      this.showGame({ render: false, resume: false });
       this.viewPly = null;
       this.selectedSq = -1;
       this.legalForSelected = [];
@@ -1720,6 +1797,7 @@ export class GambitApp {
   }
 
   handleWindowKey(event) {
+    if (this.screen !== 'game') return;
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
     const tag = document.activeElement?.tagName;
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
@@ -1797,10 +1875,22 @@ export class GambitApp {
     switch (action) {
       case 'home':
         event.preventDefault();
-        this.openNewGameDialog();
+        this.showWelcome();
         break;
       case 'new-game':
-        this.openNewGameDialog();
+        this.openNewGameDialog(this.screen === 'welcome' ? 'ai' : null);
+        break;
+      case 'welcome-practice':
+        this.startNewGame({ mode: 'practice', side: 'w', level: 'beginner', timeControl: 'none' });
+        break;
+      case 'welcome-engine':
+        this.openNewGameDialog('ai');
+        break;
+      case 'welcome-local':
+        this.openNewGameDialog('local');
+        break;
+      case 'continue-game':
+        this.showGame();
         break;
       case 'settings':
         this.openSettings();

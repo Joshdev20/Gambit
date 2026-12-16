@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#08090d" />
     <meta
       name="description"
-      content="Gambit is a polished, offline-first chess experience with a built-in engine, clocks, analysis and PGN support."
+      content="Gambit is a private, offline-first chess studio with guided practice, a built-in engine, clocks, analysis and PGN support."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -52,7 +52,7 @@
       <span class="ambient-orb ambient-orb--two"></span>
       <span class="ambient-grid"></span>
     </div>
-    <div class="app">
+    <div class="app" id="app" data-view="welcome">
       <header class="app-header">
         <a class="brand" href="#" data-action="home" aria-label="Gambit home">
           <span class="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#wn"></use></svg></span>
@@ -61,8 +61,11 @@
         </a>
         <div class="header-actions">
           <span class="engine-pill" id="enginePill"><span class="engine-dot"></span><span id="enginePillText">Engine ready</span></span>
+          <button class="btn btn-ghost header-lobby" data-action="home" aria-label="Back to welcome">
+            <svg class="icon"><use href="#i-chevron-left"></use></svg><span>Lobby</span>
+          </button>
           <button class="btn btn-ghost header-new" data-action="new-game" aria-label="New game">
-            <svg class="icon"><use href="#i-plus"></use></svg><span>New game</span>
+            <svg class="icon"><use href="#i-plus"></use></svg><span id="headerNewLabel">New game</span>
           </button>
           <button class="icon-btn" data-action="settings" aria-label="Settings" title="Settings">
             <svg class="icon"><use href="#i-settings"></use></svg>
@@ -77,7 +80,150 @@
           </div>
         </div>
       </header>
-      <main class="workspace">
+      <main class="app-main">
+        <section class="welcome-view" id="welcomeView" aria-labelledby="welcomeTitle">
+          <div class="welcome-shell">
+            <div class="welcome-hero">
+              <div class="welcome-copy">
+                <span class="welcome-kicker"><span class="kicker-dot"></span> The private chess studio</span>
+                <h1 id="welcomeTitle" aria-label="Chess, without the noise.">Chess,<br /><em>without the noise.</em></h1>
+                <p class="welcome-lede">A focused board for real games, patient lessons, and deep analysis. Everything runs on your device — no account, no uploads, no distractions.</p>
+                <div class="welcome-actions">
+                  <button type="button" class="btn btn-primary btn-lg" data-action="welcome-practice">
+                    <span>Start with practice</span>
+                    <svg class="icon"><use href="#i-chevron-right"></use></svg>
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-lg" data-action="welcome-engine">Play a game</button>
+                </div>
+                <div class="welcome-trust" aria-label="Product principles">
+                  <span><svg class="icon"><use href="#i-check"></use></svg> No sign-up</span>
+                  <span><svg class="icon"><use href="#i-check"></use></svg> Works offline</span>
+                  <span><svg class="icon"><use href="#i-check"></use></svg> PGN ready</span>
+                </div>
+                <div class="continue-card is-hidden" id="continueCard">
+                  <span class="continue-icon"><svg class="icon"><use href="#i-refresh"></use></svg></span>
+                  <div class="continue-copy">
+                    <span class="eyebrow">Pick up where you left off</span>
+                    <strong id="continueTitle">Continue your game</strong>
+                    <span id="continueMeta">Saved on this device</span>
+                  </div>
+                  <button type="button" class="continue-action" id="continueAction" data-action="continue-game">Resume <svg class="icon"><use href="#i-chevron-right"></use></svg></button>
+                </div>
+              </div>
+              <div class="welcome-visual">
+                <div class="hero-board-frame">
+                  <div class="hero-board-top"><span>Position study</span><span>No. 01</span></div>
+                  <div class="hero-board" aria-hidden="true">
+                    <span class="hero-piece" style="--file:4;--rank:7"><svg><use href="#wq"></use></svg></span>
+                    <span class="hero-piece" style="--file:3;--rank:7"><svg><use href="#wk"></use></svg></span>
+                    <span class="hero-piece" style="--file:0;--rank:7"><svg><use href="#wr"></use></svg></span>
+                    <span class="hero-piece" style="--file:7;--rank:7"><svg><use href="#wr"></use></svg></span>
+                    <span class="hero-piece" style="--file:2;--rank:4"><svg><use href="#wb"></use></svg></span>
+                    <span class="hero-piece" style="--file:5;--rank:5"><svg><use href="#wn"></use></svg></span>
+                    <span class="hero-piece" style="--file:0;--rank:6"><svg><use href="#wp"></use></svg></span>
+                    <span class="hero-piece" style="--file:1;--rank:6"><svg><use href="#wp"></use></svg></span>
+                    <span class="hero-piece" style="--file:2;--rank:6"><svg><use href="#wp"></use></svg></span>
+                    <span class="hero-piece" style="--file:3;--rank:4"><svg><use href="#wp"></use></svg></span>
+                    <span class="hero-piece" style="--file:4;--rank:4"><svg><use href="#wp"></use></svg></span>
+                    <span class="hero-piece" style="--file:5;--rank:6"><svg><use href="#wp"></use></svg></span>
+                    <span class="hero-piece" style="--file:6;--rank:6"><svg><use href="#wp"></use></svg></span>
+                    <span class="hero-piece" style="--file:7;--rank:6"><svg><use href="#wp"></use></svg></span>
+                    <span class="hero-piece" style="--file:4;--rank:0"><svg><use href="#bk"></use></svg></span>
+                    <span class="hero-piece" style="--file:3;--rank:0"><svg><use href="#bq"></use></svg></span>
+                    <span class="hero-piece" style="--file:0;--rank:0"><svg><use href="#br"></use></svg></span>
+                    <span class="hero-piece" style="--file:7;--rank:0"><svg><use href="#br"></use></svg></span>
+                    <span class="hero-piece" style="--file:2;--rank:3"><svg><use href="#bb"></use></svg></span>
+                    <span class="hero-piece" style="--file:2;--rank:2"><svg><use href="#bn"></use></svg></span>
+                    <span class="hero-piece" style="--file:5;--rank:2"><svg><use href="#bn"></use></svg></span>
+                    <span class="hero-piece" style="--file:0;--rank:1"><svg><use href="#bp"></use></svg></span>
+                    <span class="hero-piece" style="--file:1;--rank:1"><svg><use href="#bp"></use></svg></span>
+                    <span class="hero-piece" style="--file:2;--rank:1"><svg><use href="#bp"></use></svg></span>
+                    <span class="hero-piece" style="--file:3;--rank:2"><svg><use href="#bp"></use></svg></span>
+                    <span class="hero-piece" style="--file:4;--rank:3"><svg><use href="#bp"></use></svg></span>
+                    <span class="hero-piece" style="--file:5;--rank:1"><svg><use href="#bp"></use></svg></span>
+                    <span class="hero-piece" style="--file:6;--rank:1"><svg><use href="#bp"></use></svg></span>
+                    <span class="hero-piece" style="--file:7;--rank:1"><svg><use href="#bp"></use></svg></span>
+                  </div>
+                  <div class="hero-board-bottom"><span>Italian Game</span><span>1. e4 e5 2. Nf3 Nc6 3. Bc4</span></div>
+                </div>
+                <div class="hero-note">
+                  <span class="hero-note-icon"><svg class="icon"><use href="#i-bulb"></use></svg></span>
+                  <div>
+                    <span class="eyebrow">Coach's note</span>
+                    <p>Control the centre. Develop with purpose. Castle before the position opens.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <section class="welcome-modes" id="modes" aria-labelledby="modesTitle">
+              <div class="section-heading">
+                <div class="section-heading-copy">
+                  <span class="eyebrow">Three ways to sit down</span>
+                  <h2 id="modesTitle">Choose your table.</h2>
+                </div>
+                <p>Start with a lesson, test yourself against the engine, or share the board with someone in the room.</p>
+              </div>
+              <div class="mode-grid">
+                <button type="button" class="mode-card mode-card--practice" data-action="welcome-practice">
+                  <span class="mode-top"><span class="mode-index">01</span><span class="mode-icon"><svg class="icon"><use href="#i-bulb"></use></svg></span></span>
+                  <span class="mode-title">Practice</span>
+                  <span class="mode-copy">A patient opponent and a coach that explains the idea behind every move.</span>
+                  <span class="mode-meta"><span>No clock</span><span class="mode-cta">Begin <svg class="icon"><use href="#i-chevron-right"></use></svg></span></span>
+                </button>
+                <button type="button" class="mode-card mode-card--engine" data-action="welcome-engine">
+                  <span class="mode-top"><span class="mode-index">02</span><span class="mode-icon"><svg class="icon"><use href="#i-robot"></use></svg></span></span>
+                  <span class="mode-title">Vs Computer</span>
+                  <span class="mode-copy">A local engine with five levels, from first ideas to a sharp club test.</span>
+                  <span class="mode-meta"><span>5 levels</span><span class="mode-cta">Set up <svg class="icon"><use href="#i-chevron-right"></use></svg></span></span>
+                </button>
+                <button type="button" class="mode-card mode-card--local" data-action="welcome-local">
+                  <span class="mode-top"><span class="mode-index">03</span><span class="mode-icon"><svg class="icon"><use href="#i-user"></use></svg></span></span>
+                  <span class="mode-title">Two Players</span>
+                  <span class="mode-copy">One board, two minds. Pass and play with the same quiet, focused interface.</span>
+                  <span class="mode-meta"><span>Pass &amp; play</span><span class="mode-cta">Play <svg class="icon"><use href="#i-chevron-right"></use></svg></span></span>
+                </button>
+              </div>
+            </section>
+
+            <section class="welcome-features" aria-label="Why Gambit">
+              <div class="feature">
+                <span class="feature-icon"><svg class="icon"><use href="#i-robot"></use></svg></span>
+                <div><strong>Built-in engine</strong><span>Analysis and opponents run locally.</span></div>
+              </div>
+              <div class="feature">
+                <span class="feature-icon"><svg class="icon"><use href="#i-check"></use></svg></span>
+                <div><strong>Private by default</strong><span>No account. No game uploads.</span></div>
+              </div>
+              <div class="feature">
+                <span class="feature-icon"><svg class="icon"><use href="#i-download"></use></svg></span>
+                <div><strong>Works offline</strong><span>Install once, play anywhere.</span></div>
+              </div>
+              <div class="feature">
+                <span class="feature-icon"><svg class="icon"><use href="#i-board"></use></svg></span>
+                <div><strong>PGN ready</strong><span>Import, review, export.</span></div>
+              </div>
+            </section>
+
+            <aside class="install-card install-card--welcome is-hidden" id="installNotice" role="region" aria-label="Install Gambit">
+              <span class="install-icon"><svg class="icon"><use href="#i-download"></use></svg></span>
+              <div class="install-copy">
+                <strong>Install Gambit</strong>
+                <span id="installHint">Play offline from your home screen.</span>
+              </div>
+              <button type="button" class="install-action" id="installBtn">Install</button>
+              <button type="button" class="install-dismiss" id="installDismiss" aria-label="Dismiss install notice">×</button>
+            </aside>
+
+            <footer class="welcome-footer">
+              <span>Gambit · A quiet place to play</span>
+              <span>Version 2.1.0 · Local-first</span>
+            </footer>
+          </div>
+        </section>
+
+        <section class="game-view is-hidden" id="gameView" aria-label="Chess game">
+          <div class="workspace">
         <section class="board-column" aria-label="Game board">
           <div class="player-bar" data-player="b">
             <div class="player-avatar" id="blackAvatar"><svg class="icon"><use href="#i-robot"></use></svg></div>
@@ -112,25 +258,6 @@
             </div>
             <div class="player-captured" id="whiteCaptured" aria-label="Pieces captured by white"></div>
             <div class="player-clock" id="whiteClock" aria-live="off">10:00</div>
-          </div>
-          <div class="board-toolbar">
-            <div class="toolbar-group">
-              <button class="tool-btn" data-action="flip" aria-label="Flip board" title="Flip board (F)">
-                <svg class="icon"><use href="#i-flip"></use></svg><span>Flip</span>
-              </button>
-              <button class="tool-btn" data-action="undo" aria-label="Undo move" title="Undo (U)">
-                <svg class="icon"><use href="#i-undo"></use></svg><span>Undo</span>
-              </button>
-              <button class="tool-btn" data-action="hint" aria-label="Show hint" title="Hint (H)">
-                <svg class="icon"><use href="#i-bulb"></use></svg><span>Hint</span>
-              </button>
-            </div>
-            <button class="tool-btn tool-btn--accent" data-action="analyze" id="analyzeToggle" aria-label="Toggle analysis" title="Toggle analysis">
-              <svg class="icon"><use href="#i-sparkles"></use></svg><span>Analyze</span>
-            </button>
-            <button class="tool-btn tool-btn--danger" data-action="resign" aria-label="Resign game" title="Resign">
-              <svg class="icon"><use href="#i-flag"></use></svg><span>Resign</span>
-            </button>
           </div>
         </section>
         <aside class="sidebar">
@@ -249,15 +376,27 @@
               <div class="coach-notes" id="coachNotes"></div>
             </section>
           </div>
-          <aside class="install-card is-hidden" id="installNotice" role="region" aria-label="Install Gambit">
-            <span class="install-icon"><svg class="icon"><use href="#i-download"></use></svg></span>
-            <div class="install-copy">
-              <strong>Install Gambit</strong>
-              <span id="installHint">Play offline from your home screen.</span>
+          <div class="sidebar-toolbar">
+          <div class="board-toolbar">
+            <div class="toolbar-group">
+              <button class="tool-btn" data-action="flip" aria-label="Flip board" title="Flip board (F)">
+                <svg class="icon"><use href="#i-flip"></use></svg><span>Flip</span>
+              </button>
+              <button class="tool-btn" data-action="undo" aria-label="Undo move" title="Undo (U)">
+                <svg class="icon"><use href="#i-undo"></use></svg><span>Undo</span>
+              </button>
+              <button class="tool-btn" data-action="hint" aria-label="Show hint" title="Hint (H)">
+                <svg class="icon"><use href="#i-bulb"></use></svg><span>Hint</span>
+              </button>
             </div>
-            <button type="button" class="install-action" id="installBtn">Install</button>
-            <button type="button" class="install-dismiss" id="installDismiss" aria-label="Dismiss install notice">×</button>
-          </aside>
+            <button class="tool-btn tool-btn--accent" data-action="analyze" id="analyzeToggle" aria-label="Toggle analysis" title="Toggle analysis">
+              <svg class="icon"><use href="#i-sparkles"></use></svg><span>Analyze</span>
+            </button>
+            <button class="tool-btn tool-btn--danger" data-action="resign" aria-label="Resign game" title="Resign">
+              <svg class="icon"><use href="#i-flag"></use></svg><span>Resign</span>
+            </button>
+          </div>
+          </div>
           <footer class="sidebar-footer">
             <svg class="icon"><use href="#i-keyboard"></use></svg>
             <span><kbd>←</kbd><kbd>→</kbd> moves</span>
@@ -266,6 +405,8 @@
             <span><kbd>H</kbd> hint</span>
           </footer>
         </aside>
+          </div>
+        </section>
       </main>
     </div>
 

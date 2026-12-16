@@ -1,5 +1,5 @@
-const CACHE = 'gambit-2.0.0';
-const SHELL = ['/', '/index.html', '/favicon.svg', '/manifest.webmanifest'];
+const CACHE = 'gambit-2.1.0';
+const SHELL = ['/', '/index.html', '/favicon.svg', '/manifest.webmanifest', '/assets/pieces.svg'];
 
 async function precache() {
   const cache = await caches.open(CACHE);

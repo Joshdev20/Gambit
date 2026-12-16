@@ -2,13 +2,13 @@
 
 **Chess, refined.** A premium, offline-first chess app with a built-in engine, tournament clocks, live analysis, full PGN support, and a guided practice mode that teaches the game move by move. No accounts, no backend, no network calls.
 
-![Version](https://img.shields.io/badge/version-2.0.0-c8a15a)
+![Version](https://img.shields.io/badge/version-2.1.0-c8a15a)
 ![Offline](https://img.shields.io/badge/offline-first-2f7d5b)
 ![Tests](https://img.shields.io/badge/tests-26%20passing-2f7d5b)
 
 ## Highlights
 
-- **Practice mode** — the default first-run experience. No clock, a gentle opponent, a move-by-move coach in plain English, and a compact guide to how each piece moves. Players can learn the basics before moving on to computer or two-player games.
+- **Welcome first** — a designed landing screen introduces the three ways to play, surfaces a saved game, and keeps the board one click away. Practice is the primary first step. No clock, a gentle opponent, a move-by-move coach in plain English, and a compact guide to how each piece moves.
 - **Built-in engine** — negamax with alpha-beta pruning, iterative deepening, quiescence search, transposition tables, killer/history move ordering, and a tapered evaluation (material, pawn structure, king safety, mobility).
 - **Five strength levels** — Beginner (600) through Master (2250), each with its own depth, time budget, randomness, and blunder profile. An opening book keeps the first moves human.
 - **Tournament clocks** — bullet, blitz, rapid, and classical presets with increment, low-time warnings, timeout detection, and pause/resume across dialogs, reviews, and tab switches.
@@ -16,7 +16,7 @@
 - **PGN and FEN** — paste a game or position, load a `.pgn` file, copy the current FEN, and export a standards-compliant PGN with headers.
 - **Game review** — step through the move list with buttons or keyboard, jump to any ply, and return to the live position.
 - **Autosave and resume** — the current game, clocks, move history, settings, and practice progress are saved locally, so a refresh or accidental close does not lose the game.
-- **Polished interaction** — drag or tap to move, legal-move hints, last-move and check highlights, captured-material trays, promotion picker, sounds, and smooth piece animation.
+- **Polished interaction** — a full-viewport game shell with the board as the dominant surface, drag or tap to move, legal-move hints, last-move and check highlights, captured-material trays, promotion picker, sounds, and smooth piece animation.
 - **Four board finishes, light/dark/system themes, responsive layouts** from 320 px phones to wide desktops.
 - **Accessible by default** — ARIA chess grid, screen-reader announcements, full keyboard play, visible focus states, reduced-motion support, and AA-conscious contrast.
 - **Installable PWA** — service worker precaches the shell, JavaScript, CSS, and fonts. A dismissible install notice offers the browser install prompt, with Add to Home Screen guidance on iOS. After installation, Gambit launches and plays with no connection.
@@ -86,7 +86,7 @@ src/
 │   ├── pieces.js      SVG sprite loader
 │   ├── sound.js       Web Audio cues
 │   └── storage.js     Versioned settings and saved-game persistence
-├── styles/            Tokens, layout, board, sidebar, dialogs, responsive
+├── styles/            Tokens, layout, welcome, board, sidebar, dialogs, responsive
 └── main.js            Boot, fonts, service worker registration
 ```
 
@@ -100,7 +100,7 @@ The rules engine is UI-agnostic and covered by perft and rules tests. The AI run
 - Castling, en passant, promotion, check, checkmate, stalemate, repetition, and fifty-move rules.
 - SAN generation and parsing, including disambiguation, captures, checks, and mate suffixes.
 
-Browser smoke checks cover the practice flow, coach notes, AI and two-player modes, clock restoration, mobile layout, and offline reload. The service worker precaches the app shell, hashed bundles, and font files, and the board renders with the network disabled.
+Browser smoke checks cover the welcome-to-game flow, saved-game resume, practice coach notes, AI and two-player modes, mobile layout, and offline reload. The service worker precaches the app shell, piece artwork, hashed bundles, and font files, so both the welcome screen and the board render with the network disabled.
 
 ## Browser support
 
