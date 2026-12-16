@@ -2,7 +2,7 @@
 
 **Chess, refined.** A premium, offline-first chess app with a built-in engine, tournament clocks, live analysis, full PGN support, and a guided practice mode that teaches the game move by move. No accounts, no backend, no network calls.
 
-![Version](https://img.shields.io/badge/version-2.3.0-c8a15a)
+![Version](https://img.shields.io/badge/version-2.3.1-c8a15a)
 ![Offline](https://img.shields.io/badge/offline-first-2f7d5b)
 ![Tests](https://img.shields.io/badge/tests-26%20passing-2f7d5b)
 
@@ -56,7 +56,7 @@ npm test
 | Toggle analysis | **Analyze** | `A` |
 | Browse history | Move-list buttons or arrows | `←` / `→`, `Home` / `End` |
 
-Practice starts with no clock and gives the board the whole screen. The lesson card is beside the board on desktop and directly below it on phones, always in the first viewport. It names one goal at a time — centre, knight, castle — and explains the next move in plain English. **Show me the move** highlights the exact piece and target, **Why?** explains the idea, **Take back** undoes your last turn, and **Pieces** opens a one-minute guide to how every piece moves. The practice coach only plays quiet moves, so it never attacks first. Open **Settings** to switch theme, board finish, coordinates, legal-move hints, sound, auto-analysis, and animations. Preferences persist in `localStorage`.
+Practice starts with no clock and gives the board the whole screen. The lesson card is beside the board on desktop and directly below it on phones, always in the first viewport. It names one goal at a time — centre, knight, castle — and explains the next move in plain English. After every coach move it explains what changed, what the coach is threatening, and compares that with a suggested reply: **Coach** shows the idea behind the move, and **You next** shows a response and whether it defends the attacked piece. **Show me the move** highlights the exact piece and target, **Why?** swaps the card copy for the full explanation without covering the board, **Take back** undoes your last turn, and **Pieces** opens a one-minute guide to how every piece moves. The practice coach only plays quiet moves, so it never attacks first. Open **Settings** to switch theme, board finish, coordinates, legal-move hints, sound, auto-analysis, and animations. Preferences persist in `localStorage`.
 
 ## Architecture
 
@@ -100,7 +100,7 @@ The rules engine is UI-agnostic and covered by perft and rules tests. The AI run
 - Castling, en passant, promotion, check, checkmate, stalemate, repetition, and fifty-move rules.
 - SAN generation and parsing, including disambiguation, captures, checks, and mate suffixes.
 
-Browser smoke checks cover the welcome-to-game flow, saved-game resume, the full-screen practice shell at 320–1440 px and landscape, **Show me**, **Why?**, **Take back**, the piece guide, AI and two-player modes, and offline reload. The service worker precaches the app shell, piece artwork, hashed bundles, and font files, so both the welcome screen and the board render with the network disabled.
+Browser smoke checks cover the welcome-to-game flow, saved-game resume, the full-screen practice shell at 320–1440 px and landscape, **Show me**, the inline **Why?** explanation, the coach/you comparison, **Take back**, the piece guide, AI and two-player modes, and offline reload. The service worker precaches the app shell, piece artwork, hashed bundles, and font files, so both the welcome screen and the board render with the network disabled.
 
 ## Deployment
 

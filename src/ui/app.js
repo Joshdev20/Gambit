@@ -23,6 +23,7 @@ import {
 import { Game, RESULTS } from '../engine/game.js';
 import { Position } from '../engine/position.js';
 import { generateLegalMoves } from '../engine/movegen.js';
+import { isSquareAttacked } from '../engine/attacks.js';
 import { moveToSan } from '../engine/san.js';
 import { buildPgn, parsePgn } from '../engine/pgn.js';
 import { LEVELS } from '../ai/levels.js';
@@ -69,6 +70,7 @@ function detectOpening(history) {
 }
 
 const CENTER_SQUARES = new Set(['d4', 'e4', 'd5', 'e5']);
+const PIECE_NAMES = { [PAWN]: 'pawn', [KNIGHT]: 'knight', [BISHOP]: 'bishop', [ROOK]: 'rook', [QUEEN]: 'queen', [KING]: 'king' };
 
 function entrySide(entry) {
   const before = new Position(entry.fenBefore);
@@ -287,8 +289,9 @@ export class GambitApp {
       practiceGoals: id('practiceGoals'),
       practiceShow: id('practiceShow'),
       practiceUndo: id('practiceUndo'),
-      practiceWhy: id('practiceWhy'),
-      practiceWhyText: id('practiceWhyText'),
+      practiceCompare: id('practiceCompare'),
+      practiceCoachMove: id('practiceCoachMove'),
+      practiceYourMove: id('practiceYourMove'),
       practiceWhyBtn: id('practiceWhyBtn'),
       practiceHelpDialog: id('practiceHelpDialog'),
       practicePieceGuide: id('practicePieceGuide'),
@@ -1017,6 +1020,153 @@ export class GambitApp {
     return 'Move played. Now follow the next goal.';
   }
 
+  practiceOpponentMove(entry) {
+    const before = new Position(entry.fenBefore);
+    const moving = before.board[moveFrom(entry.move)];
+    const type = pieceType(moving);
+    const flags = moveFlags(entry.move);
+    const to = squareName(moveTo(entry.move));
+    const opponentSide = this.config.humanColor === 'w' ? BLACK : WHITE;
+
+    const scanAttacks = (position) => {
+      const attacked = new Map();
+      for (let sq = 0; sq < 64; sq++) {
+        const piece = position.board[sq];
+        if (!piece || (piece > 0 ? WHITE : BLACK) !== this.humanSide) continue;
+        if (isSquareAttacked(position.board, sq, opponentSide)) {
+          attacked.set(sq, `${PIECE_NAMES[pieceType(piece)] || 'piece'} on ${squareName(sq)}`);
+        }
+      }
+      return attacked;
+    };
+
+    const beforeAttacks = scanAttacks(before);
+    const afterAttacks = scanAttacks(this.game.position);
+    const newAttacks = [...afterAttacks.entries()]
+      .filter(([sq]) => !beforeAttacks.has(sq))
+      .map(([sq, label]) => ({ sq, label }));
+    const checking = entry.san.endsWith('#') || entry.san.endsWith('+');
+    const attackText = !checking && newAttacks.length
+      ? ` It now attacks your ${newAttacks.slice(0, 2).map((attack) => attack.label).join(' and ')}.`
+      : '';
+
+    let summary;
+    let short;
+    if (flags & FLAG_CASTLE) {
+      summary = 'It castled. The king is safer and the rook is active.';
+      short = 'castles the king to safety';
+    } else if (flags & FLAG_CAPTURE) {
+      const captured = before.board[moveTo(entry.move)];
+      summary = `It captured your ${PIECE_NAMES[pieceType(captured)] || 'piece'} on ${to}.`;
+      short = `captures your ${PIECE_NAMES[pieceType(captured)] || 'piece'} on ${to}`;
+    } else if (checking) {
+      summary = `It gave check on ${to}.`;
+      short = `gives check on ${to}`;
+    } else if (type === PAWN) {
+      const central = CENTER_SQUARES.has(to);
+      summary = central
+        ? `It pushed a pawn to ${to}, taking space in the middle.`
+        : `It pushed a pawn to ${to}.`;
+      short = central ? 'takes space in the middle' : 'gains a little space';
+    } else if (type === KNIGHT) {
+      const active = ['c3', 'f3', 'c6', 'f6', 'd4', 'e4', 'd5', 'e5'].includes(to);
+      summary = active
+        ? `It developed a knight to ${to}, toward the middle.`
+        : `It moved a knight to ${to}. It is still developing.`;
+      short = active ? 'develops a knight toward the middle' : 'develops a knight';
+    } else if (type === BISHOP) {
+      summary = `It developed a bishop to ${to}, pointing toward your side.`;
+      short = 'develops a bishop';
+    } else if (type === ROOK) {
+      summary = `It activated a rook on ${to}.`;
+      short = 'activates a rook';
+    } else if (type === QUEEN) {
+      summary = `It brought the queen to ${to}.`;
+      short = 'brings the queen into play';
+    } else if (type === KING) {
+      summary = `It moved the king to ${to}.`;
+      short = 'moves the king';
+    } else {
+      summary = `It moved a ${PIECE_NAMES[type] || 'piece'} to ${to}.`;
+      short = 'makes a quiet move';
+    }
+
+    return {
+      summary,
+      detail: `${summary}${attackText}`,
+      short,
+      attacks: newAttacks,
+    };
+  }
+
+  practiceMoveReason(move) {
+    const position = this.game.position;
+    const piece = position.board[moveFrom(move)];
+    const type = pieceType(piece);
+    const flags = moveFlags(move);
+    const to = squareName(moveTo(move));
+    if (flags & FLAG_CASTLE) return 'castles your king to safety';
+    if (flags & FLAG_PROMO) return 'promotes your pawn';
+    if (flags & FLAG_CAPTURE) return 'wins a piece';
+    if (type === PAWN && CENTER_SQUARES.has(to)) return 'claims space in the middle';
+    if (type === PAWN) return 'gains a little space';
+    if (type === KNIGHT) return 'develops a knight toward the middle';
+    if (type === BISHOP) return 'develops a bishop';
+    if (type === ROOK) return 'activates a rook';
+    if (type === QUEEN) return 'brings the queen into play';
+    if (type === KING) return 'improves king safety';
+    return 'improves your position';
+  }
+
+  practiceResponse(opponentEntry) {
+    const humanEntry = this.lastHumanEntry();
+    const opponent = this.practiceOpponentMove(opponentEntry);
+    const suggestion = this.practiceSuggestion();
+    const suggestionSan = suggestion ? moveToSan(this.game.position, suggestion) : null;
+    const suggestionReason = suggestion ? this.practiceMoveReason(suggestion) : null;
+    const stage = this.practiceProgress().activeIndex;
+    const goal = [
+      'Keep your pawn in the middle and bring out a knight.',
+      'Bring out a knight toward the middle.',
+      'Make room to castle.',
+      'Develop another piece and connect your rooks.',
+    ][Math.min(stage, 3)];
+    const opener = humanEntry ? `You played ${humanEntry.entry.san}. ` : '';
+    const verb = humanEntry ? 'replied' : 'opened with';
+    let defense = '';
+    if (suggestion && opponent.attacks.length) {
+      const target = opponent.attacks[0];
+      const opponentSide = this.config.humanColor === 'w' ? BLACK : WHITE;
+      const beforeDefended = isSquareAttacked(this.game.position.board, target.sq, this.humanSide);
+      const after = new Position(this.game.position.fen);
+      const undo = after.makeMove(suggestion);
+      const stillAttacked = isSquareAttacked(after.board, target.sq, opponentSide);
+      const newlyDefended = !beforeDefended && isSquareAttacked(after.board, target.sq, this.humanSide);
+      after.unmakeMove(suggestion, undo);
+      if (!stillAttacked) defense = ` and answers the attack on your ${target.label}`;
+      else if (newlyDefended) defense = ` and defends your ${target.label}`;
+    }
+    const next = suggestionSan
+      ? `${suggestionSan} — ${suggestionReason}`
+      : 'Develop a piece and keep your king safe';
+    const attackLine = opponent.attacks.length
+      ? `It attacks your ${opponent.attacks[0].label}.`
+      : opponent.summary;
+    const responseLine = suggestionSan
+      ? `Try ${suggestionSan}. It ${suggestionReason}${defense}.`
+      : 'Develop a piece and keep your king safe.';
+    const body = `${opener}The coach ${verb} ${opponentEntry.san}. ${attackLine} ${responseLine}`;
+    const why = `The coach played ${opponentEntry.san}. ${opponent.detail} ${
+      suggestionSan ? `Playing ${suggestionSan} ${suggestionReason}${defense}. ` : ''
+    }${goal}`;
+    return {
+      body,
+      why,
+      coach: `${opponentEntry.san} — ${opponent.short}`,
+      you: next,
+    };
+  }
+
   practiceProgress() {
     const human = this.config.humanColor;
     const entries = this.game.history.filter((entry) => entrySide(entry) === human);
@@ -1125,6 +1275,9 @@ export class GambitApp {
     const progress = this.practiceProgress();
     const stage = progress.activeIndex;
     const last = this.lastHumanEntry();
+    const lastEntry = this.game.history[this.game.history.length - 1];
+    const lastIsHuman = lastEntry ? entrySide(lastEntry) === this.config.humanColor : false;
+    const lastOpponent = lastEntry && !lastIsHuman ? lastEntry : null;
     const reviewing = this.viewPly !== null;
     const over = this.game.result !== RESULTS.ONGOING;
     const hasCastleMove = this.game.legalMoves().some((move) => moveFlags(move) & FLAG_CASTLE);
@@ -1156,6 +1309,7 @@ export class GambitApp {
     let kicker = `You are ${this.config.humanColor === 'w' ? 'White' : 'Black'} · Your first move`;
     let step = stage < progress.goals.length ? `Step ${stage + 1} of 3` : 'Lesson complete';
     let copy = stageCopy[stage] || stageCopy[3];
+    let comparison = null;
 
     if (reviewing) {
       kicker = `Reviewing move ${this.viewPly}`;
@@ -1169,6 +1323,15 @@ export class GambitApp {
     } else if (this.aiThinking) {
       kicker = 'Coach is moving…';
       copy = { ...copy, title: 'Coach is moving', body: 'The coach is making a quiet move. Get ready for your turn.' };
+    } else if (lastOpponent) {
+      const response = this.practiceResponse(lastOpponent);
+      kicker = `Coach played ${lastOpponent.san} · your turn`;
+      copy = {
+        title: `Your turn: answer ${lastOpponent.san}`,
+        body: response.body,
+        why: response.why,
+      };
+      comparison = response;
     } else if (last) {
       kicker = this.practiceFeedback(last.entry);
     }
@@ -1183,10 +1346,20 @@ export class GambitApp {
     this.elements.practiceKicker.textContent = kicker;
     this.elements.practiceStep.textContent = step;
     this.elements.practiceTitle.textContent = copy.title;
-    this.elements.practiceBody.textContent = copy.body;
-    if (this.elements.practiceWhyText) this.elements.practiceWhyText.textContent = copy.why;
-    this.elements.practiceWhy?.classList.toggle('is-hidden', !this.practiceWhyOpen);
+    this.elements.practiceBody.textContent = this.practiceWhyOpen ? copy.why : copy.body;
+    this.elements.practiceBody.classList.toggle('is-why', this.practiceWhyOpen);
     this.elements.practiceWhyBtn?.setAttribute('aria-expanded', this.practiceWhyOpen ? 'true' : 'false');
+    this.elements.practiceWhyBtn?.setAttribute(
+      'aria-label',
+      this.practiceWhyOpen ? 'Hide why this move matters' : 'Why this move matters',
+    );
+    const whyLabel = this.elements.practiceWhyBtn?.querySelector('span');
+    if (whyLabel) whyLabel.textContent = this.practiceWhyOpen ? 'Hide why' : 'Why?';
+    this.elements.practiceCompare?.classList.toggle('is-hidden', !comparison || this.practiceWhyOpen);
+    if (comparison) {
+      this.elements.practiceCoachMove.textContent = comparison.coach;
+      this.elements.practiceYourMove.textContent = comparison.you;
+    }
     this.elements.practiceGoals.innerHTML = progress.goals
       .map((goal, index) => {
         const active = !reviewing && !over && index === stage;

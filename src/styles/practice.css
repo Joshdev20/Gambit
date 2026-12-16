@@ -62,37 +62,52 @@
   line-height: 1.45;
 }
 
-.practice-why {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 8px);
-  z-index: 20;
-  width: min(360px, 100%);
-  padding: 11px 13px;
-  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border));
-  border-radius: 11px;
-  background: var(--surface-2);
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.38);
+.practice-body.is-why {
+  color: var(--text);
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+
+.practice-compare {
+  display: grid;
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.practice-compare.is-hidden {
+  display: none;
+}
+
+.practice-compare-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.practice-compare-row > span {
+  flex: none;
+  width: 56px;
+  color: var(--text-3);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.practice-compare-row strong {
+  min-width: 0;
+  overflow: hidden;
   color: var(--text-2);
-  font-size: 12.5px;
-  line-height: 1.45;
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.practice-why::after {
-  content: '';
-  position: absolute;
-  right: 24px;
-  bottom: -6px;
-  width: 10px;
-  height: 10px;
-  border-right: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border));
-  border-bottom: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border));
-  background: var(--surface-2);
-  transform: rotate(45deg);
-}
-
-.practice-why p {
-  margin: 0;
+.practice-compare-row--you strong {
+  color: var(--accent);
 }
 
 .practice-side {
@@ -518,12 +533,6 @@ body .app[data-mode='practice'][data-view='game'] .sidebar {
   .practice-tool span {
     display: block;
   }
-
-  .practice-why {
-    right: 0;
-    left: 0;
-    width: auto;
-  }
 }
 
 @media (max-width: 380px) {
@@ -548,12 +557,8 @@ body .app[data-mode='practice'][data-view='game'] .sidebar {
   }
 
   .practice-body {
-    display: -webkit-box;
-    overflow: hidden;
     margin: 2px 0 6px;
     font-size: 11.5px;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
   }
 
   .practice-show {
