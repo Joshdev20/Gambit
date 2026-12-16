@@ -102,6 +102,12 @@ The rules engine is UI-agnostic and covered by perft and rules tests. The AI run
 
 Browser smoke checks cover the welcome-to-game flow, saved-game resume, practice coach notes, AI and two-player modes, mobile layout, and offline reload. The service worker precaches the app shell, piece artwork, hashed bundles, and font files, so both the welcome screen and the board render with the network disabled.
 
+## Deployment
+
+Gambit is a static Vite application. Run `npm run build` and publish the generated `dist/` directory. Configure the host to serve `index.html` for unknown paths, and keep HTTPS enabled so the service worker and install prompt can register.
+
+The GitHub Actions workflow in `.github/workflows/ci.yml` runs the unit suite and production build on every push to `main` and every pull request.
+
 ## Browser support
 
 Current Chrome, Edge, Firefox, and Safari. Gambit uses ES modules, Web Workers, native `<dialog>`, `color-mix()`, and `backdrop-filter`. The PWA install and offline cache require HTTPS (or `localhost`).
