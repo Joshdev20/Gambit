@@ -3,7 +3,7 @@
   top: 18px;
   display: flex;
   flex-direction: column;
-  height: clamp(560px, calc(100dvh - 128px), 820px);
+  height: clamp(560px, calc(100dvh - 128px - var(--safe-top) - var(--safe-bottom)), 820px);
   min-height: 0;
   border-radius: var(--radius-xl);
   border: 1px solid var(--border);

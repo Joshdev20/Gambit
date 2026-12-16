@@ -20,7 +20,7 @@
   grid-template-columns: minmax(0, 1.05fr) minmax(340px, 0.95fr);
   align-items: center;
   gap: clamp(36px, 7vw, 104px);
-  min-height: min(610px, calc(100dvh - var(--header-h) - 104px));
+  min-height: min(610px, calc(100dvh - var(--header-h) - 104px - var(--safe-top) - var(--safe-bottom)));
 }
 
 .welcome-copy {
@@ -544,7 +544,11 @@
   max-width: none;
   height: 100dvh;
   min-height: 100dvh;
-  padding: 8px clamp(12px, 1.6vw, 24px) 12px;
+  padding:
+    calc(8px + var(--safe-top))
+    calc(clamp(12px, 1.6vw, 24px) + var(--safe-right))
+    calc(12px + var(--safe-bottom))
+    calc(clamp(12px, 1.6vw, 24px) + var(--safe-left));
   overflow: hidden;
 }
 
@@ -596,7 +600,7 @@
 
 .app[data-view='game'] .board-frame {
   flex: none;
-  width: min(100%, calc(100dvh - 162px));
+  width: min(100%, calc(100dvh - 162px - var(--safe-top) - var(--safe-bottom)));
   max-width: 100%;
   --frame-pad-top: 8px;
   --frame-pad-right: 10px;
@@ -605,7 +609,7 @@
 }
 
 .app[data-view='game'] .player-bar {
-  width: min(100%, calc(100dvh - 162px));
+  width: min(100%, calc(100dvh - 162px - var(--safe-top) - var(--safe-bottom)));
   min-height: 38px;
   margin: 0 auto;
   padding: 3px 9px;
@@ -730,7 +734,7 @@
 
   .app[data-view='game'] .board-frame,
   .app[data-view='game'] .player-bar {
-    width: min(100%, calc(100dvh - 174px));
+    width: min(100%, calc(100dvh - 174px - var(--safe-top) - var(--safe-bottom)));
   }
 }
 
@@ -909,7 +913,11 @@
   }
 
   .app[data-view='game'] {
-    padding: 6px 10px 10px;
+    padding:
+      calc(6px + var(--safe-top))
+      calc(10px + var(--safe-right))
+      calc(10px + var(--safe-bottom))
+      calc(10px + var(--safe-left));
   }
 
   .app[data-view='game'] .app-header {

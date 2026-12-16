@@ -2,7 +2,7 @@
 
 **Chess, refined.** A premium, offline-first chess app with a built-in engine, tournament clocks, live analysis, full PGN support, and a guided practice mode that teaches the game move by move. No accounts, no backend, no network calls.
 
-![Version](https://img.shields.io/badge/version-2.3.3-c8a15a)
+![Version](https://img.shields.io/badge/version-2.3.4-c8a15a)
 ![Offline](https://img.shields.io/badge/offline-first-2f7d5b)
 ![Tests](https://img.shields.io/badge/tests-26%20passing-2f7d5b)
 
@@ -19,7 +19,7 @@
 - **Polished interaction** — a full-viewport game shell with the board as the dominant surface, drag or tap to move, legal-move hints, last-move and check highlights, captured-material trays, promotion picker, sounds, and smooth piece animation. Practice goes further: the board fills the screen and the lesson card sits beside it on wide screens or directly below it on phones, with no scrolling to reach **Show me**.
 - **Four board finishes, light/dark/system themes, responsive layouts** from 320 px phones to wide desktops.
 - **Accessible by default** — ARIA chess grid, screen-reader announcements, full keyboard play, visible focus states, reduced-motion support, and AA-conscious contrast.
-- **Installable PWA** — service worker precaches the shell, JavaScript, CSS, and fonts. A dismissible install notice offers the browser install prompt, with Add to Home Screen guidance on iOS. After installation, Gambit launches and plays with no connection.
+- **Installable PWA** — service worker precaches the shell, JavaScript, CSS, and fonts. A dismissible install notice offers the browser install prompt, with Add to Home Screen guidance on iOS. After installation, Gambit launches and plays with no connection, and it respects the phone's status-bar and home-indicator safe areas.
 
 ## Quick start
 

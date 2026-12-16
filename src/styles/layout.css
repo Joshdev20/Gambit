@@ -7,7 +7,11 @@
   max-width: 1320px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 18px 28px 26px;
+  padding:
+    calc(18px + var(--safe-top))
+    calc(28px + var(--safe-right))
+    calc(26px + var(--safe-bottom))
+    calc(28px + var(--safe-left));
 }
 
 .app-header {

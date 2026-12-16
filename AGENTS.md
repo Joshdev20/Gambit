@@ -15,7 +15,7 @@
 - `src/ui/install.js` owns the PWA install notice. It listens for `beforeinstallprompt`, falls back to browser/iOS instructions, hides in standalone mode, and remembers dismissal under `gambit.install.dismissed.v1`.
 - `src/ui/coach.js` turns move metadata into plain-English explanations. Keep it UI-free: it reads `fenBefore`, move flags, and undo data, and returns copy for the coach panel.
 - `src/ui/board-view.js` owns square/piece DOM, drag-and-drop, arrows, and animation. Move entry/exit uses opacity only; do not add scale keyframes. `commitMove` plays a sound for every move before any game-end sound.
-- `src/styles/` uses design tokens in `tokens.css`; `welcome.css` owns the landing page and full-viewport game shell; `practice.css` owns the full-screen practice layout, lesson dock, and piece guide; responsive overrides live in `responsive.css`.
+- `src/styles/` uses design tokens in `tokens.css`; `welcome.css` owns the landing page and full-viewport game shell; `practice.css` owns the full-screen practice layout, lesson dock, and piece guide; responsive overrides live in `responsive.css`. Installed PWAs use `viewport-fit=cover` and `black-translucent`; every top-level shell padding must include `--safe-top`/`--safe-bottom` (and left/right in landscape), and board sizes must subtract those insets.
 
 ## Conventions
 

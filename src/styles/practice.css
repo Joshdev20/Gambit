@@ -247,7 +247,11 @@ body .app[data-mode='practice'][data-view='game'] {
   max-width: none;
   height: 100dvh;
   min-height: 100dvh;
-  padding: 0 2px 4px;
+  padding:
+    var(--safe-top)
+    calc(2px + var(--safe-right))
+    calc(4px + var(--safe-bottom))
+    calc(2px + var(--safe-left));
   overflow: hidden;
 }
 
@@ -314,7 +318,10 @@ body .app[data-mode='practice'][data-view='game'] .board-stage {
 }
 
 body .app[data-mode='practice'][data-view='game'] .board-frame {
-  width: min(calc(100vw - 4px), calc(100dvh - 170px));
+  width: min(
+    calc(100vw - 4px - var(--safe-left) - var(--safe-right)),
+    calc(100dvh - 170px - var(--safe-top) - var(--safe-bottom))
+  );
   max-width: 100%;
   --frame-pad-top: 4px;
   --frame-pad-right: 4px;
@@ -323,7 +330,10 @@ body .app[data-mode='practice'][data-view='game'] .board-frame {
 }
 
 body .app[data-mode='practice'][data-view='game'] .practice-dock {
-  width: min(calc(100vw - 4px), calc(100dvh - 170px));
+  width: min(
+    calc(100vw - 4px - var(--safe-left) - var(--safe-right)),
+    calc(100dvh - 170px - var(--safe-top) - var(--safe-bottom))
+  );
   max-width: 100%;
   flex: none;
   margin: 0 auto;
@@ -351,7 +361,7 @@ body .app[data-mode='practice'][data-view='game'] .sidebar {
   }
 
   body .app[data-mode='practice'][data-view='game'] .board-frame {
-    width: min(100%, calc(100dvh - 54px));
+    width: min(100%, calc(100dvh - 54px - var(--safe-top) - var(--safe-bottom)));
   }
 
   body .app[data-mode='practice'][data-view='game'] .practice-dock {
@@ -404,7 +414,7 @@ body .app[data-mode='practice'][data-view='game'] .sidebar {
   }
 
   body .app[data-mode='practice'][data-view='game'] .board-frame {
-    width: min(100%, calc(100dvh - 52px));
+    width: min(100%, calc(100dvh - 52px - var(--safe-top) - var(--safe-bottom)));
   }
 
   body .app[data-mode='practice'][data-view='game'] .practice-dock {
@@ -604,7 +614,11 @@ body .app[data-mode='practice'][data-view='game'] .sidebar {
 
 @media (max-width: 759px) and (max-height: 560px) and (orientation: landscape) {
   body .app[data-mode='practice'][data-view='game'] {
-    padding: 0 8px 4px;
+    padding:
+      var(--safe-top)
+      calc(8px + var(--safe-right))
+      calc(4px + var(--safe-bottom))
+      calc(8px + var(--safe-left));
   }
 
   body .app[data-mode='practice'][data-view='game'] .app-header {
@@ -613,7 +627,10 @@ body .app[data-mode='practice'][data-view='game'] .sidebar {
 
   body .app[data-mode='practice'][data-view='game'] .board-frame,
   body .app[data-mode='practice'][data-view='game'] .practice-dock {
-    width: min(calc(100vw - 16px), calc(100dvh - 136px));
+    width: min(
+      calc(100vw - 16px - var(--safe-left) - var(--safe-right)),
+      calc(100dvh - 136px - var(--safe-top) - var(--safe-bottom))
+    );
   }
 
   .practice-dock {
