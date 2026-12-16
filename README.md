@@ -1,5 +1,116 @@
 # Gambit
 
-**Chess, refined.** A premium, offline-first chess app.
+**Chess, refined.** A premium, offline-first chess app with a built-in engine, tournament clocks, live analysis, full PGN support, and a guided practice mode that teaches the game move by move. No accounts, no backend, no network calls.
 
-This repository is being initialized. The application source arrives in the `feature/practice-mode-coach` pull request.
+![Version](https://img.shields.io/badge/version-2.1.0-c8a15a)
+![Offline](https://img.shields.io/badge/offline-first-2f7d5b)
+![Tests](https://img.shields.io/badge/tests-26%20passing-2f7d5b)
+
+## Highlights
+
+- **Welcome first** — a designed landing screen introduces the three ways to play, surfaces a saved game, and keeps the board one click away. Practice is the primary first step. No clock, a gentle opponent, a move-by-move coach in plain English, and a compact guide to how each piece moves.
+- **Built-in engine** — negamax with alpha-beta pruning, iterative deepening, quiescence search, transposition tables, killer/history move ordering, and a tapered evaluation (material, pawn structure, king safety, mobility).
+- **Five strength levels** — Beginner (600) through Master (2250), each with its own depth, time budget, randomness, and blunder profile. An opening book keeps the first moves human.
+- **Tournament clocks** — bullet, blitz, rapid, and classical presets with increment, low-time warnings, timeout detection, and pause/resume across dialogs, reviews, and tab switches.
+- **Live analysis** — evaluation bar, score, depth, nodes, speed, and principal variation, streamed from a Web Worker so the interface never blocks.
+- **PGN and FEN** — paste a game or position, load a `.pgn` file, copy the current FEN, and export a standards-compliant PGN with headers.
+- **Game review** — step through the move list with buttons or keyboard, jump to any ply, and return to the live position.
+- **Autosave and resume** — the current game, clocks, move history, settings, and practice progress are saved locally, so a refresh or accidental close does not lose the game.
+- **Polished interaction** — a full-viewport game shell with the board as the dominant surface, drag or tap to move, legal-move hints, last-move and check highlights, captured-material trays, promotion picker, sounds, and smooth piece animation.
+- **Four board finishes, light/dark/system themes, responsive layouts** from 320 px phones to wide desktops.
+- **Accessible by default** — ARIA chess grid, screen-reader announcements, full keyboard play, visible focus states, reduced-motion support, and AA-conscious contrast.
+- **Installable PWA** — service worker precaches the shell, JavaScript, CSS, and fonts. A dismissible install notice offers the browser install prompt, with Add to Home Screen guidance on iOS. After installation, Gambit launches and plays with no connection.
+
+## Quick start
+
+Requires Node.js 20 or newer.
+
+```bash
+npm install
+npm run dev       # http://localhost:12000
+```
+
+Production build and local preview:
+
+```bash
+npm run build
+npm run preview
+```
+
+Run the test suite:
+
+```bash
+npm test
+```
+
+## How to play
+
+| Action | Mouse / touch | Keyboard |
+| --- | --- | --- |
+| Select or move | Click a piece, then a destination; or drag | Arrow keys move the board cursor, `Enter` / `Space` selects and moves |
+| New game | **New game** | `N` |
+| Learn the game | Choose **Practice** in the new-game dialog | — |
+| Flip board | **Flip** | `F` |
+| Undo | **Undo** | `U` |
+| Hint | **Hint** | `H` |
+| Toggle analysis | **Analyze** | `A` |
+| Browse history | Move-list buttons or arrows | `←` / `→`, `Home` / `End` |
+
+Practice starts with no clock and opens the **Coach** panel automatically. The coach explains every move, and **How the pieces move** is always one click away. Open **Settings** to switch theme, board finish, coordinates, legal-move hints, sound, auto-analysis, and animations. Preferences persist in `localStorage`.
+
+## Architecture
+
+```text
+src/
+├── engine/            Rules and position model, independent of the UI
+│   ├── position.js    Board state, make/unmake, Zobrist hashing
+│   ├── movegen.js     Legal move generation
+│   ├── attacks.js     Attack and check detection
+│   ├── san.js         SAN parsing and formatting
+│   ├── pgn.js         PGN import/export
+│   └── game.js        Game history, results, repetition and fifty-move rules
+├── ai/
+│   ├── search.js      Iterative deepening, alpha-beta, quiescence, TT
+│   ├── evaluate.js    Tapered evaluation
+│   ├── book.js        Opening book
+│   ├── levels.js      Strength presets
+│   └── worker.js      Engine Web Worker entry point
+├── ui/
+│   ├── app.js         Application controller and game flow
+│   ├── board-view.js  Board rendering, drag/drop, arrows, animation
+│   ├── clock.js       Clock state machine
+│   ├── engine-client.js  Worker RPC with request generations
+│   ├── coach.js       Beginner-friendly move explanations and move notes
+│   ├── install.js     PWA install prompt and dismissible notice
+│   ├── overlays.js    Toasts, dialogs, promotion, material balance
+│   ├── pieces.js      SVG sprite loader
+│   ├── sound.js       Web Audio cues
+│   └── storage.js     Versioned settings and saved-game persistence
+├── styles/            Tokens, layout, welcome, board, sidebar, dialogs, responsive
+└── main.js            Boot, fonts, service worker registration
+```
+
+The rules engine is UI-agnostic and covered by perft and rules tests. The AI runs in a dedicated worker, so searching never blocks input or animation. The UI keeps a generation counter for engine requests, which prevents stale analysis or AI moves from landing after undo, import, or a new game.
+
+## Testing
+
+`npm test` runs Vitest:
+
+- Perft reference counts from the starting position (depth 1–4) and tactical positions.
+- Castling, en passant, promotion, check, checkmate, stalemate, repetition, and fifty-move rules.
+- SAN generation and parsing, including disambiguation, captures, checks, and mate suffixes.
+
+Browser smoke checks cover the welcome-to-game flow, saved-game resume, practice coach notes, AI and two-player modes, mobile layout, and offline reload. The service worker precaches the app shell, piece artwork, hashed bundles, and font files, so both the welcome screen and the board render with the network disabled.
+
+## Browser support
+
+Current Chrome, Edge, Firefox, and Safari. Gambit uses ES modules, Web Workers, native `<dialog>`, `color-mix()`, and `backdrop-filter`. The PWA install and offline cache require HTTPS (or `localhost`).
+
+## Attribution
+
+- Chess piece artwork: [Cburnett](https://en.wikipedia.org/wiki/User:Cburnett) and [Rfc1394](https://en.wikipedia.org/wiki/User:Rfc1394), via Wikimedia Commons, adapted by [shaack](https://github.com/shaack/cm-chessboard). Licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The full notice is retained in `public/assets/pieces.svg`.
+- Inter and Instrument Serif are distributed under the SIL Open Font License 1.1 via Fontsource.
+
+## License
+
+Original source code is released under the MIT License. The piece artwork remains CC BY-SA 3.0 as described above.
