@@ -101,15 +101,15 @@ export function describeMove(entry, moveNumber) {
   if (type === PAWN) {
     if (CENTER.has(toName)) {
       return {
-        idea: 'Control the center',
-        body: `${color} advances the pawn to ${toName}, claiming space in the center. Central pawns control important squares and open paths for the bishops and queen.`,
+        idea: 'Control the centre',
+        body: `${color} advances the pawn to ${toName}, claiming space in the centre. Central pawns control important squares and open paths for the bishops and queen.`,
         tip: 'The four central squares d4, e4, d5 and e5 are the most valuable real estate on the board.',
       };
     }
     if (WIDE_CENTER.has(toName)) {
       return {
-        idea: 'Build a pawn center',
-        body: `${color} advances a pawn to ${toName}, supporting the center and making it harder for the opponent to find good squares.`,
+        idea: 'Build a pawn centre',
+        body: `${color} advances a pawn to ${toName}, supporting the centre and making it harder for the opponent to find good squares.`,
         tip: 'Pawns cannot move backward. Think twice before pushing a pawn away from your king.',
       };
     }
@@ -132,7 +132,7 @@ export function describeMove(entry, moveNumber) {
     return {
       idea: 'Develop the bishop',
       body: `${color} moves a bishop to ${toName}. Bishops attack along diagonals and become powerful on long, open lines.`,
-      tip: 'Try to place bishops on diagonals that point toward the center or the opponent’s king.',
+      tip: 'Try to place bishops on diagonals that point toward the centre or the opponent’s king.',
     };
   }
 
@@ -159,13 +159,13 @@ export function describeMove(entry, moveNumber) {
     return {
       idea: 'Improve the king',
       body: `${color} moves the king to ${toName}. King safety matters in every phase, especially before the board opens up.`,
-      tip: 'Castling is usually safer than walking the king into the center.',
+      tip: 'Castling is usually safer than walking the king into the centre.',
     };
   }
 
   return {
     idea: 'Improve the position',
-    body: `${color} moves the ${pieceName(moving)} from ${fromName} to ${toName}. Every move should have a purpose: develop a piece, control the center, or improve safety.`,
+    body: `${color} moves the ${pieceName(moving)} from ${fromName} to ${toName}. Every move should have a purpose: develop a piece, control the centre, or improve safety.`,
     tip: 'Before moving, ask: what does this move threaten, and what does it leave undefended?',
   };
 }

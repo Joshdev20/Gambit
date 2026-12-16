@@ -217,7 +217,7 @@
 
             <footer class="welcome-footer">
               <span>Gambit · A quiet place to play</span>
-              <span>Version 2.1.0 · Local-first</span>
+              <span>Version 2.2.0 · Local-first</span>
             </footer>
           </div>
         </section>
@@ -261,6 +261,21 @@
           </div>
         </section>
         <aside class="sidebar">
+          <section class="practice-dock is-hidden" id="practiceDock" aria-labelledby="practiceTitle" aria-live="polite">
+            <div class="practice-dock-head">
+              <span class="practice-kicker" id="practiceKicker">Your first move</span>
+              <span class="practice-step" id="practiceStep">Step 1 of 3</span>
+            </div>
+            <h2 class="practice-title" id="practiceTitle">Take the centre</h2>
+            <p class="practice-body" id="practiceBody">Move the pawn in front of your king two squares. It gives your pieces room and lets a bishop out.</p>
+            <div class="practice-goals" id="practiceGoals" aria-label="Opening goals"></div>
+            <div class="practice-actions">
+              <button class="practice-show" type="button" data-action="practice-show" id="practiceShow">
+                <svg class="icon"><use href="#i-sparkles"></use></svg><span>Show me</span>
+              </button>
+              <button class="practice-detail" type="button" data-action="practice-detail">Full notes</button>
+            </div>
+          </section>
           <div class="tabs" role="tablist" aria-label="Game panels">
             <button class="tab is-active" role="tab" aria-selected="true" data-tab="moves">
               <svg class="icon"><use href="#i-board"></use></svg><span>Moves</span>

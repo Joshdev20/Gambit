@@ -2,7 +2,7 @@
 
 **Chess, refined.** A premium, offline-first chess app with a built-in engine, tournament clocks, live analysis, full PGN support, and a guided practice mode that teaches the game move by move. No accounts, no backend, no network calls.
 
-![Version](https://img.shields.io/badge/version-2.1.0-c8a15a)
+![Version](https://img.shields.io/badge/version-2.2.0-c8a15a)
 ![Offline](https://img.shields.io/badge/offline-first-2f7d5b)
 ![Tests](https://img.shields.io/badge/tests-26%20passing-2f7d5b)
 
@@ -56,7 +56,7 @@ npm test
 | Toggle analysis | **Analyze** | `A` |
 | Browse history | Move-list buttons or arrows | `←` / `→`, `Home` / `End` |
 
-Practice starts with no clock and opens the **Coach** panel automatically. The coach explains every move, and **How the pieces move** is always one click away. Open **Settings** to switch theme, board finish, coordinates, legal-move hints, sound, auto-analysis, and animations. Preferences persist in `localStorage`.
+Practice starts with no clock and keeps a guided lesson card directly beside the board. It names one goal at a time — centre, knight, castle — explains the next move in plain English, and can highlight a suggested move with **Show me**. **Full notes** opens the detailed move coach, and **How the pieces move** is always one click away. Open **Settings** to switch theme, board finish, coordinates, legal-move hints, sound, auto-analysis, and animations. Preferences persist in `localStorage`.
 
 ## Architecture
 

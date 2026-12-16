@@ -6,6 +6,7 @@ import {
   ROOK,
   BISHOP,
   KNIGHT,
+  PAWN,
   FLAG_CAPTURE,
   FLAG_EP,
   FLAG_CASTLE,
@@ -64,6 +65,14 @@ function detectOpening(history) {
     if (matches && (!best || opening.moves.length > best.moves.length)) best = opening;
   }
   return best?.name ?? null;
+}
+
+const CENTER_SQUARES = new Set(['d4', 'e4', 'd5', 'e5']);
+
+function entrySide(entry) {
+  const before = new Position(entry.fenBefore);
+  const piece = before.board[moveFrom(entry.move)];
+  return piece > 0 ? 'w' : 'b';
 }
 
 const TIME_CONTROLS = [
@@ -268,6 +277,13 @@ export class GambitApp {
       coachCount: id('coachCount'),
       coachReview: id('coachReview'),
       coachBackToLive: id('coachBackToLive'),
+      practiceDock: id('practiceDock'),
+      practiceKicker: id('practiceKicker'),
+      practiceStep: id('practiceStep'),
+      practiceTitle: id('practiceTitle'),
+      practiceBody: id('practiceBody'),
+      practiceGoals: id('practiceGoals'),
+      practiceShow: id('practiceShow'),
       practiceNote: id('practiceNote'),
       levelGroup: id('levelGroup'),
       timeGroup: id('timeGroup'),
@@ -764,7 +780,6 @@ export class GambitApp {
     this.resetAnalysisUi();
     this.setEngineState(this.engine.available ? 'ready' : 'offline');
     this.renderAll({ animate: false });
-    if (this.config.mode === 'practice') this.switchTab('coach');
 
     if (!defer && saved.moves.length) {
       clearToasts();
@@ -835,13 +850,13 @@ export class GambitApp {
 
     if (!silent) {
       clearToasts();
-      const description =
-        this.config.mode === 'ai'
-          ? `You are ${this.config.humanColor === 'w' ? 'White' : 'Black'} vs ${LEVELS[this.config.level].label}`
-          : this.config.mode === 'practice'
-            ? 'Practice · no clock, with move-by-move coaching'
+      if (this.config.mode !== 'practice') {
+        const description =
+          this.config.mode === 'ai'
+            ? `You are ${this.config.humanColor === 'w' ? 'White' : 'Black'} vs ${LEVELS[this.config.level].label}`
             : 'Two players · local game';
-      toast(`New game · ${description}`, { type: 'success' });
+        toast(`New game · ${description}`, { type: 'success' });
+      }
     }
     this.announce(
       `New game. ${
@@ -852,7 +867,7 @@ export class GambitApp {
             : 'Two players.'
       }`,
     );
-    if (this.config.mode === 'practice') this.switchTab('coach');
+    if (this.config.mode === 'practice') this.switchTab('moves');
     if (this.settings.autoAnalyze) this.scheduleAnalysis(500);
     this.persistGame();
     this.maybeTriggerAI();
@@ -918,19 +933,21 @@ export class GambitApp {
     const practice = this.config.mode === 'practice';
     const length = this.game.history.length;
     const viewing = this.viewPly === null ? length : this.viewPly;
+    const humanFocus = practice && this.viewPly === null ? this.lastHumanEntry() : null;
+    const displayPly = humanFocus ? humanFocus.index + 1 : viewing;
     this.elements.coachBadge.textContent = practice ? 'Practice' : 'Guide';
     this.elements.coachCount.textContent = `${length} ${length === 1 ? 'move' : 'moves'}`;
-    this.elements.coachReview?.classList.toggle('is-hidden', viewing === length);
+    this.elements.coachReview?.classList.toggle('is-hidden', this.viewPly === null);
 
-    if (!viewing) {
+    if (!displayPly) {
       const welcome = welcomeCoach(practice);
       this.elements.coachTitle.textContent = welcome.title;
       this.elements.coachBody.textContent = welcome.body;
       this.elements.coachTip.textContent = welcome.tip;
     } else {
-      const entry = this.game.history[viewing - 1];
-      const info = describeMove(entry, Math.ceil(viewing / 2));
-      this.elements.coachTitle.textContent = `${coachNotation(entry, viewing - 1)} · ${info.idea}`;
+      const entry = this.game.history[displayPly - 1];
+      const info = describeMove(entry, Math.ceil(displayPly / 2));
+      this.elements.coachTitle.textContent = `${coachNotation(entry, displayPly - 1)} · ${info.idea}`;
       this.elements.coachBody.textContent = info.body;
       this.elements.coachTip.textContent = info.tip;
     }
@@ -939,7 +956,7 @@ export class GambitApp {
       this.game.history
         .map((entry, index) => {
           const info = describeMove(entry, Math.ceil((index + 1) / 2));
-          const current = index + 1 === viewing;
+          const current = index + 1 === displayPly;
           return `<button type="button" class="coach-note${current ? ' is-current' : ''}" data-coach-ply="${
             index + 1
           }"${current ? ' aria-current="step"' : ''}><span class="coach-note-san">${entry.san}</span><span class="coach-note-idea">${info.idea}</span></button>`;
@@ -962,6 +979,194 @@ export class GambitApp {
     });
   }
 
+  lastHumanEntry() {
+    for (let index = this.game.history.length - 1; index >= 0; index -= 1) {
+      const entry = this.game.history[index];
+      if (entrySide(entry) === this.config.humanColor) return { entry, index };
+    }
+    return null;
+  }
+
+  practiceProgress() {
+    const human = this.config.humanColor;
+    const entries = this.game.history.filter((entry) => entrySide(entry) === human);
+    const hasCentre = entries.some((entry) => {
+      const before = new Position(entry.fenBefore);
+      const piece = before.board[moveFrom(entry.move)];
+      return pieceType(piece) === PAWN && CENTER_SQUARES.has(squareName(moveTo(entry.move)));
+    });
+    const hasKnight = entries.some((entry) => {
+      const before = new Position(entry.fenBefore);
+      const from = moveFrom(entry.move);
+      const onBackRank = human === 'w' ? from >> 3 === 7 : from >> 3 === 0;
+      return pieceType(before.board[from]) === KNIGHT && onBackRank;
+    });
+    const hasCastle = entries.some((entry) => Boolean(moveFlags(entry.move) & FLAG_CASTLE));
+    const goals = [
+      { key: 'centre', label: 'Centre', done: hasCentre },
+      { key: 'knight', label: 'Knight', done: hasKnight },
+      { key: 'castle', label: 'Castle', done: hasCastle },
+    ];
+    const activeIndex = goals.findIndex((goal) => !goal.done);
+    return { goals, activeIndex: activeIndex === -1 ? goals.length : activeIndex };
+  }
+
+  practiceSuggestion() {
+    if (this.game.turn !== this.humanSide || this.game.result !== RESULTS.ONGOING) return null;
+    const legal = this.game.legalMoves();
+    if (!legal.length) return null;
+    const position = this.game.position;
+    const stage = this.practiceProgress().activeIndex;
+    const isBackRank = (move) => {
+      const row = moveFrom(move) >> 3;
+      return this.config.humanColor === 'w' ? row === 7 : row === 0;
+    };
+    const pieceAt = (move) => position.board[moveFrom(move)];
+    const find = (predicate) => legal.find(predicate) || null;
+
+    if (stage === 0) {
+      const kingPawn = this.config.humanColor === 'w' ? ['e2', 'e4'] : ['e7', 'e5'];
+      const preferred = find(
+        (move) => squareName(moveFrom(move)) === kingPawn[0] && squareName(moveTo(move)) === kingPawn[1],
+      );
+      if (preferred) return preferred;
+      const centralPawn = find(
+        (move) => pieceType(pieceAt(move)) === PAWN && CENTER_SQUARES.has(squareName(moveTo(move))),
+      );
+      if (centralPawn) return centralPawn;
+    }
+    if (stage === 1) {
+      const knightTargets = this.config.humanColor === 'w' ? ['f3', 'c3'] : ['f6', 'c6'];
+      const centralKnight = find(
+        (move) =>
+          pieceType(pieceAt(move)) === KNIGHT &&
+          isBackRank(move) &&
+          knightTargets.includes(squareName(moveTo(move))),
+      );
+      if (centralKnight) return centralKnight;
+      const knight = find((move) => pieceType(pieceAt(move)) === KNIGHT && isBackRank(move));
+      if (knight) return knight;
+    }
+    if (stage === 2) {
+      const castle = find((move) => moveFlags(move) & FLAG_CASTLE);
+      if (castle) return castle;
+      const bishop = find((move) => pieceType(pieceAt(move)) === BISHOP && isBackRank(move));
+      if (bishop) return bishop;
+    }
+
+    const development = find((move) => {
+      const type = pieceType(pieceAt(move));
+      return (type === KNIGHT || type === BISHOP) && isBackRank(move);
+    });
+    if (development) return development;
+    return (
+      find((move) => pieceType(pieceAt(move)) === PAWN && CENTER_SQUARES.has(squareName(moveTo(move)))) || legal[0]
+    );
+  }
+
+  showPracticeSuggestion() {
+    if (!this.isInteractive()) {
+      toast('Wait for the coach to finish, then try again.', { type: 'info' });
+      return;
+    }
+    const move = this.practiceSuggestion();
+    if (!move) {
+      toast('No suggestion available in this position.', { type: 'info' });
+      return;
+    }
+    const from = moveFrom(move);
+    this.selectedSq = from;
+    this.cursorSq = from;
+    this.hintMove = move;
+    this.legalForSelected = this.game.legalMoves().filter((candidate) => moveFrom(candidate) === from);
+    this.renderBoard({ animate: false });
+    this.sound.play('notify');
+    this.announce(`Suggested move ${moveToSan(this.game.position, move)}. Tap the highlighted square.`);
+  }
+
+  openPracticeDetail() {
+    this.switchTab('coach');
+    requestAnimationFrame(() => {
+      this.elements.coachTitle?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }
+
+  renderPracticeDock() {
+    const dock = this.elements.practiceDock;
+    if (!dock) return;
+    const practice = this.config.mode === 'practice';
+    dock.classList.toggle('is-hidden', !practice);
+    if (!practice) return;
+
+    const progress = this.practiceProgress();
+    const stage = progress.activeIndex;
+    const last = this.lastHumanEntry();
+    const reviewing = this.viewPly !== null;
+    const over = this.game.result !== RESULTS.ONGOING;
+    const hasCastleMove = this.game.legalMoves().some((move) => moveFlags(move) & FLAG_CASTLE);
+    const stageCopy = [
+      {
+        title: 'Take the centre',
+        body: 'Move the pawn in front of your king two squares. It gives your pieces room and lets a bishop out.',
+      },
+      {
+        title: 'Bring out a knight',
+        body: 'Move a knight toward the centre. Knights are strongest in the middle, where they reach the most squares.',
+      },
+      {
+        title: hasCastleMove ? 'Castle your king' : 'Make room to castle',
+        body: hasCastleMove
+          ? 'Move your king two squares toward a rook. Castling hides the king and brings the rook into play.'
+          : 'Move a knight or bishop off the back rank. Once the squares between king and rook are empty, castle to safety.',
+      },
+      {
+        title: 'Build a plan',
+        body: 'Connect your rooks and keep every piece protected. Ask what your opponent is threatening before each move.',
+      },
+    ];
+
+    let kicker = 'Your first move';
+    let step = stage < progress.goals.length ? `Step ${stage + 1} of 3` : 'Lesson complete';
+    let copy = stageCopy[stage] || stageCopy[3];
+
+    if (reviewing) {
+      kicker = `Reviewing move ${this.viewPly}`;
+      copy = { title: 'Back to the live game', body: 'Return to the latest position to keep playing and see your next goal.' };
+      step = 'Review';
+    } else if (over) {
+      const result = this.resultView();
+      kicker = 'Lesson finished';
+      copy = { title: result.title, body: result.subtitle };
+      step = 'Final';
+    } else if (this.aiThinking) {
+      kicker = 'Coach is replying…';
+    } else if (last) {
+      const info = describeMove(last.entry, Math.ceil((last.index + 1) / 2));
+      kicker = `You played ${last.entry.san} · ${info.idea}`;
+    }
+
+    this.elements.practiceKicker.textContent = kicker;
+    this.elements.practiceStep.textContent = step;
+    this.elements.practiceTitle.textContent = copy.title;
+    this.elements.practiceBody.textContent = copy.body;
+    this.elements.practiceGoals.innerHTML = progress.goals
+      .map((goal, index) => {
+        const active = !reviewing && !over && index === stage;
+        return `<span class="practice-goal${goal.done ? ' is-done' : ''}${
+          active ? ' is-active' : ''
+        }"${active ? ' aria-current="step"' : ''}><span class="practice-goal-dot">${
+          goal.done ? '✓' : index + 1
+        }</span>${goal.label}</span>`;
+      })
+      .join('');
+
+    if (this.elements.practiceShow) {
+      const canShow = this.isInteractive() && this.game.turn === this.humanSide && !this.aiThinking;
+      this.elements.practiceShow.disabled = !canShow;
+      this.elements.practiceShow.title = canShow ? 'Highlight a good move for this goal' : 'Available on your turn';
+    }
+  }
+
   renderAll({ animate = true } = {}) {
     this.renderBoard({ animate });
     this.renderMoveList();
@@ -971,6 +1176,7 @@ export class GambitApp {
     this.updateClocks();
     this.updateReviewBanner();
     this.renderCoach();
+    this.renderPracticeDock();
   }
 
   renderBoard({ animate = true } = {}) {
@@ -978,6 +1184,10 @@ export class GambitApp {
     const position = this.getViewPosition();
     const reviewing = this.viewPly !== null;
     const checkSq = position.inCheck(position.turn) ? position.kingSquare(position.turn) : -1;
+    this.elements.board.classList.toggle(
+      'is-practice-hint',
+      this.config.mode === 'practice' && Boolean(this.hintMove),
+    );
     this.boardView.render({
       position,
       lastMove: this.getViewLastMove(),
@@ -1279,7 +1489,6 @@ export class GambitApp {
     this.cursorSq = moveTo(move);
     this.renderAll({ animate: true });
     this.persistGame();
-    if (this.config.mode === 'practice') this.switchTab('coach');
 
     if (this.game.result !== RESULTS.ONGOING) {
       this.sound.play('gameEnd');
@@ -1585,7 +1794,6 @@ export class GambitApp {
     toast('Move undone', { type: 'info' });
     this.announce('Move undone.');
     this.persistGame();
-    if (this.config.mode === 'practice') this.switchTab('coach');
     this.maybeTriggerAI();
     this.scheduleAnalysis(200);
   }
@@ -1910,6 +2118,12 @@ export class GambitApp {
         break;
       case 'hint':
         this.handleHint();
+        break;
+      case 'practice-show':
+        this.showPracticeSuggestion();
+        break;
+      case 'practice-detail':
+        this.openPracticeDetail();
         break;
       case 'analyze':
         this.toggleAnalysis();
