@@ -217,12 +217,17 @@
 
             <footer class="welcome-footer">
               <span>Gambit · A quiet place to play</span>
-              <span>Version 2.3.5 · Local-first</span>
+              <span>Version 2.3.6 · Local-first</span>
             </footer>
           </div>
         </section>
 
         <section class="game-view is-hidden" id="gameView" aria-label="Chess game">
+          <div class="thinking-banner" id="thinkingBanner" role="status" aria-live="polite" aria-hidden="true">
+            <span class="thinking-banner-orb"></span>
+            <span id="thinkingBannerText">AI is thinking</span>
+            <span class="thinking-banner-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          </div>
           <div class="workspace">
         <section class="board-column" aria-label="Game board">
           <div class="player-bar" data-player="b">

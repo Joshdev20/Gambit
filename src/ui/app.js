@@ -107,6 +107,7 @@ const TERMINATION_LABELS = {
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const MIN_AI_THINK_MS = 2000;
 
 function uciToMove(position, uci) {
   if (!uci || uci.length < 4) return null;
@@ -300,6 +301,8 @@ export class GambitApp {
       timeGroup: id('timeGroup'),
       enginePill: id('enginePill'),
       enginePillText: id('enginePillText'),
+      thinkingBanner: id('thinkingBanner'),
+      thinkingBannerText: id('thinkingBannerText'),
       analyzeToggle: id('analyzeToggle'),
       levelGrid: id('levelGrid'),
       timeGrid: id('timeGrid'),
@@ -1545,6 +1548,21 @@ export class GambitApp {
       renderLost(lost.w, 1) + (whiteAdvantage < 0 ? `<span class="material-diff">+${Math.abs(whiteAdvantage)}</span>` : '');
   }
 
+  updateThinkingBanner() {
+    if (!this.elements.thinkingBanner) return;
+    const visible =
+      Boolean(this.aiThinking) &&
+      this.screen === 'game' &&
+      !this.dialogOpen &&
+      this.game?.result === RESULTS.ONGOING;
+    this.elements.thinkingBanner.classList.toggle('is-visible', visible);
+    this.elements.thinkingBanner.setAttribute('aria-hidden', visible ? 'false' : 'true');
+    if (visible) {
+      this.elements.thinkingBannerText.textContent =
+        this.config.mode === 'practice' ? 'Coach is thinking' : 'AI is thinking';
+    }
+  }
+
   updateStatus() {
     const reviewing = this.viewPly !== null;
     const over = this.game.result !== RESULTS.ONGOING;
@@ -1594,6 +1612,7 @@ export class GambitApp {
     const blackActive = !reviewing && !over && turn === BLACK;
     document.querySelector('[data-player="w"]').classList.toggle('is-active', whiteActive);
     document.querySelector('[data-player="b"]').classList.toggle('is-active', blackActive);
+    this.updateThinkingBanner();
   }
 
   updateNav() {
@@ -1642,6 +1661,7 @@ export class GambitApp {
     } else {
       this.elements.enginePillText.textContent = coach ? 'Coach ready' : 'Engine ready';
     }
+    this.updateThinkingBanner();
   }
 
   setEngineState(state) {
@@ -1815,7 +1835,7 @@ export class GambitApp {
       );
       if (generation !== this.aiGeneration) return;
       const elapsed = performance.now() - started;
-      if (elapsed < 320) await wait(320 - elapsed);
+      if (elapsed < MIN_AI_THINK_MS) await wait(MIN_AI_THINK_MS - elapsed);
       if (generation !== this.aiGeneration) return;
 
       this.aiThinking = false;
@@ -1828,6 +1848,9 @@ export class GambitApp {
         this.commitMove(choices[Math.floor(Math.random() * choices.length)]);
       }
     } catch (error) {
+      if (generation !== this.aiGeneration) return;
+      const elapsed = performance.now() - started;
+      if (elapsed < MIN_AI_THINK_MS) await wait(MIN_AI_THINK_MS - elapsed);
       if (generation !== this.aiGeneration) return;
       this.aiThinking = false;
       this.updateEnginePill('offline');

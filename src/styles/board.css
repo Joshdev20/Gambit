@@ -222,7 +222,7 @@
 
 .board-overlay .arrow-line {
   stroke: color-mix(in srgb, var(--accent) 82%, white 10%);
-  stroke-width: 0.085;
+  stroke-width: 2.5px;
   stroke-linecap: round;
   opacity: 0.9;
   filter: drop-shadow(0 0 0.08px rgba(0, 0, 0, 0.4));
@@ -237,10 +237,15 @@
 
 .board-overlay .arrow-line--hint {
   stroke: var(--gold);
+  stroke-width: 5px;
+  opacity: 1;
+  filter: drop-shadow(0 0 3px rgba(227, 189, 125, 0.9));
 }
 
 .board-overlay .arrow-head--hint {
   fill: var(--gold);
+  opacity: 1;
+  filter: drop-shadow(0 0 3px rgba(227, 189, 125, 0.9));
 }
 
 @keyframes arrow-in {
