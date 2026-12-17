@@ -22,6 +22,10 @@
   --accent-glow: rgba(112, 140, 255, 0.35);
   --gold: #e3bd7d;
   --gold-soft: rgba(227, 189, 125, 0.14);
+  --cta-bg: #e8ddc9;
+  --cta-bg-hover: #f3e8d5;
+  --cta-text: #17130e;
+  --cta-border: rgba(255, 255, 255, 0.16);
   --success: #56d98f;
   --danger: #f4776e;
   --danger-soft: rgba(244, 119, 110, 0.14);
@@ -70,6 +74,10 @@
   --accent-glow: rgba(79, 110, 247, 0.22);
   --gold: #a4762c;
   --gold-soft: rgba(164, 118, 44, 0.12);
+  --cta-bg: #1b1e26;
+  --cta-bg-hover: #2a2e38;
+  --cta-text: #f7f3ea;
+  --cta-border: rgba(0, 0, 0, 0.14);
   --success: #1f9d5c;
   --danger: #d24a41;
   --danger-soft: rgba(210, 74, 65, 0.1);

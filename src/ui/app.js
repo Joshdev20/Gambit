@@ -223,6 +223,8 @@ export class GambitApp {
 
     this.buildDialogOptions();
     this.bindEvents();
+    this.setupRevealObserver();
+    this.setupTypewriter();
     this.applySettings();
     if (this.restoreGame({ defer: true })) this.hasSavedGame = true;
     this.showWelcome({ persist: false });
@@ -386,6 +388,56 @@ export class GambitApp {
       saveSettings(this.settings);
       this.applyBoardTheme();
       this.syncSettingsControls();
+    });
+  }
+
+  setupTypewriter() {
+    const typewriter = document.querySelector('[data-typewriter]');
+    if (!typewriter) return;
+    const text = typewriter.querySelector('.typewriter-text');
+    if (!text) return;
+    const full = text.textContent;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      typewriter.classList.add('is-typed');
+      return;
+    }
+    text.textContent = '';
+    typewriter.classList.add('is-typing');
+    let index = 0;
+    const step = () => {
+      text.textContent = full.slice(0, index);
+      index += 1;
+      if (index > full.length) {
+        typewriter.classList.remove('is-typing');
+        typewriter.classList.add('is-typed');
+        return;
+      }
+      window.setTimeout(step, index === full.length ? 180 : 90);
+    };
+    window.setTimeout(step, 980);
+  }
+
+  setupRevealObserver() {
+    const targets = [...document.querySelectorAll('.section-heading, .mode-grid, .welcome-features')];
+    if (!targets.length) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || !('IntersectionObserver' in window)) {
+      targets.forEach((element) => element.classList.add('is-revealed'));
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add('is-revealed');
+          observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
+    );
+    targets.forEach((element) => {
+      element.classList.add('reveal');
+      observer.observe(element);
     });
   }
 

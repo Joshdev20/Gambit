@@ -36,8 +36,8 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: linear-gradient(145deg, #1c2333, #0b0e15);
-  border: 1px solid rgba(227, 189, 125, 0.32);
+  background: #12100d;
+  border: 1px solid color-mix(in srgb, var(--gold) 34%, transparent);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   overflow: hidden;
 }
@@ -98,8 +98,8 @@
 }
 
 .engine-pill.is-thinking .engine-dot {
-  background: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  background: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-soft);
   animation: pulse-dot 1.1s infinite ease-in-out;
 }
 
@@ -134,14 +134,24 @@
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #a9bbff, #6f8bff);
-  color: #0a0e1a;
-  box-shadow: 0 8px 24px rgba(90, 120, 255, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  background: var(--cta-bg);
+  border-color: var(--cta-border);
+  color: var(--cta-text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 20px rgba(0, 0, 0, 0.22);
 }
 
 .btn-primary:hover {
-  box-shadow: 0 10px 30px rgba(90, 120, 255, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  background: var(--cta-bg-hover);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 10px 24px rgba(0, 0, 0, 0.26);
   transform: translateY(-1px);
+}
+
+.btn-primary .icon {
+  transition: transform var(--speed) var(--ease);
+}
+
+.btn-primary:hover .icon {
+  transform: translateX(2px);
 }
 
 .btn-ghost {
@@ -583,10 +593,10 @@
 }
 
 .tool-btn--accent.is-active {
-  background: linear-gradient(135deg, #a9bbff, #6f8bff);
+  background: var(--gold);
   border-color: transparent;
-  color: #0a0e1a;
-  box-shadow: 0 8px 22px rgba(90, 120, 255, 0.24);
+  color: #17130e;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 18px rgba(0, 0, 0, 0.2);
 }
 
 .tool-btn--danger {

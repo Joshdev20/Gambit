@@ -1,4 +1,4 @@
-const CACHE = 'gambit-2.3.6';
+const CACHE = 'gambit-2.3.7';
 const SHELL = ['/', '/index.html', '/favicon.svg', '/manifest.webmanifest', '/assets/pieces.svg'];
 
 async function precache() {

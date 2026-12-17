@@ -86,7 +86,7 @@
             <div class="welcome-hero">
               <div class="welcome-copy">
                 <span class="welcome-kicker"><span class="kicker-dot"></span> The private chess studio</span>
-                <h1 id="welcomeTitle" aria-label="Chess, without the noise.">Chess,<br /><em>without the noise.</em></h1>
+                <h1 id="welcomeTitle" aria-label="Chess, without the noise.">Chess,<br /><em>without the<br /><span class="typewriter" data-typewriter><span class="typewriter-text">noise.</span><span class="typewriter-caret" aria-hidden="true"></span></span></em></h1>
                 <p class="welcome-lede">A focused board for real games, patient lessons, and deep analysis. Everything runs on your device — no account, no uploads, no distractions.</p>
                 <div class="welcome-actions">
                   <button type="button" class="btn btn-primary btn-lg" data-action="welcome-practice">
@@ -217,16 +217,15 @@
 
             <footer class="welcome-footer">
               <span>Gambit · A quiet place to play</span>
-              <span>Version 2.3.6 · Local-first</span>
+              <span>Version 2.3.7 · Local-first</span>
             </footer>
           </div>
         </section>
 
         <section class="game-view is-hidden" id="gameView" aria-label="Chess game">
           <div class="thinking-banner" id="thinkingBanner" role="status" aria-live="polite" aria-hidden="true">
-            <span class="thinking-banner-orb"></span>
+            <span class="thinking-banner-board" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
             <span id="thinkingBannerText">AI is thinking</span>
-            <span class="thinking-banner-dots" aria-hidden="true"><i></i><i></i><i></i></span>
           </div>
           <div class="workspace">
         <section class="board-column" aria-label="Game board">
